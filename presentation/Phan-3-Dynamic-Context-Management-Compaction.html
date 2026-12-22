@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần 3 — Dynamic Context Management &amp; Compaction</title>
+<link rel="stylesheet" href="https://dzungtri.github.io/vibe2specdriven/slides/fonts/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --paper:#f5f0e4; --ink:#262626; --muted:#625e55; --green:#3f6236;
+  --green-bg:#dfe6d2; --red:#a32f29; --red-bg:#f3d9d3; --yellow:#f6e08f;
+  --blue:#355b84; --blue-bg:#dce5ed; --line:#b7ad99;
+  --hand:'Pangolin','Patrick Hand','IBM Plex Sans','Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+  --wob:255px 18px 225px 15px / 15px 225px 18px 255px;
+}
+* {box-sizing:border-box}
+html,body {margin:0;height:100%;overflow:hidden;background:#2a2824;color:var(--ink);font-family:var(--hand)}
+#stage {position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center}
+.slide {position:absolute;inset:0;display:none;flex-direction:column;background:var(--paper);padding:56px 80px 75px}
+.slide.active {display:flex}
+h1,h2,h3,p,figure {margin:0}
+h1,h2 {font-weight:400;line-height:1.13;letter-spacing:-.5px}
+h1 {font-size:65px}
+h2 {font-size:62px}
+h3 {font-size:37px;font-weight:400;line-height:1.16}
+p {font-size:32px;line-height:1.35}
+code {font-family:var(--mono);font-size:.84em}
+.lead {margin-top:14px;font-size:32px;color:var(--muted)}
+.sources {position:absolute;left:80px;right:80px;bottom:23px;color:var(--muted);font:18px/1.45 var(--mono)}
+.sources a {color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.sources a:focus-visible,button:focus-visible {outline:3px solid var(--blue);outline-offset:4px}
+.diagram-label {font-size:24px;color:var(--muted)}
+.box {border:2.5px solid var(--ink);border-radius:var(--wob);background:#fff8;padding:18px 25px}
+.goal {background:var(--green-bg);color:#294520;border-color:var(--green)}
+.noise {background:#e8e0d1;color:#625e55;border-color:var(--line)}
+.current {background:var(--blue-bg);color:#29496e;border-color:var(--blue)}
+.summary {background:var(--yellow);color:var(--ink);border-color:#8c741f}
+.arrow {font:40px/1 var(--hand);color:var(--green);text-align:center;align-self:center}
+.takeaway {margin-top:24px;padding:18px 26px;border:2px dashed var(--green);border-radius:var(--wob);background:var(--green-bg);font-size:30px;line-height:1.3}
+
+/* 1: the agent loop and growing context */
+.loop {display:flex;align-items:center;justify-content:center;gap:22px;margin:27px 0 25px}
+.loop .box {font-size:31px;text-align:center;min-width:237px;padding:15px}
+.loop .repeat {font-size:28px;color:var(--green);border-bottom:2px dashed var(--green);padding:8px 2px}
+.growth {display:grid;grid-template-columns:242px 1fr;gap:13px 24px;align-items:center;margin:7px 0 0;position:relative}
+.growth .label {font-size:30px}
+.history {height:72px;display:flex;align-items:stretch;gap:8px;position:relative}
+.segment {display:flex;align-items:center;justify-content:center;text-align:center;border:2px solid var(--line);border-radius:8px;font-size:25px;padding:0 13px;white-space:nowrap}
+.segment.goal {width:174px;flex:none}
+.segment.noise {width:154px;flex:none}
+.segment.current {width:160px;flex:none}
+.growth .history::after {content:'';position:absolute;left:92%;top:-5px;bottom:-5px;border-left:3px dashed var(--red);pointer-events:none}
+.limit {grid-column:2;justify-self:end;margin-right:3%;font-size:24px;color:var(--red)}
+.problem-pair {display:grid;grid-template-columns:1fr 1fr;gap:42px;margin-top:21px}
+.problem-pair article {border-top:3px solid var(--line);padding-top:15px}
+.problem-pair h3 {margin-bottom:8px}
+.problem-pair article:first-child h3 {color:var(--red)}
+.problem-pair article:last-child h3 {color:var(--green)}
+.problem-pair p {font-size:29px}
+.evidence {margin-top:23px;font-size:26px;color:var(--muted)}
+.research-question {margin-top:22px;padding:16px 26px;border:2px dashed var(--green);border-radius:var(--wob);background:var(--green-bg);font-size:32px;line-height:1.3;color:var(--ink)}
+.research-question strong {color:var(--green);font-weight:600}
+
+/* 2: three transformations shown on the same active-context grammar */
+.transformations {display:grid;grid-template-columns:310px 1fr 75px 1fr;gap:0 24px;margin-top:25px;align-items:center}
+.column-label {font-size:24px;color:var(--muted);padding:0 0 8px}
+.method {padding:22px 0 18px;border-top:1.5px dashed var(--line);align-self:stretch}
+.method h3 {font-size:36px;color:var(--green);margin-bottom:6px}
+.method p {font-size:25px;color:var(--muted);line-height:1.25}
+.before,.after {height:150px;display:flex;align-items:center;border-top:1.5px dashed var(--line);gap:9px}
+.before .stack,.after .stack {display:flex;gap:9px;align-items:stretch;width:100%}
+.after .stack {width:74%}
+.chunk {display:flex;justify-content:center;align-items:center;text-align:center;min-height:79px;flex:1;padding:7px 12px;border:2px solid var(--line);border-radius:9px;font-size:27px;line-height:1.15}
+.chunk.goal {flex:.8;border-color:var(--green)}
+.chunk.current {border-color:var(--blue)}
+.chunk.summary {flex:1.2;border-color:#8c741f}
+.chunk.removed {border-style:dashed;background:#f4ded7;color:var(--red);text-decoration:line-through}
+.file-link {display:flex;align-items:center;gap:15px;width:100%}
+.file-link .chunk {flex:1}
+.file {border:2px solid var(--green);padding:13px 18px;border-radius:4px 18px 4px 4px;background:#fff8;font-size:24px;line-height:1.3;white-space:nowrap}
+.file code {display:block;font-size:21px;color:var(--green)}
+.preserve {margin-top:20px;padding:15px 22px;border:2px dashed var(--green);border-radius:var(--wob);font-size:29px;background:var(--green-bg)}
+
+/* 3: intentional parent/child information flow */
+.agent-flow {margin-top:34px;display:grid;grid-template-columns:1fr 1fr;gap:0 64px;position:relative}
+.parent {grid-column:1/-1;justify-self:center;width:780px;text-align:center;padding:22px;border:3px solid var(--green);border-radius:var(--wob);background:var(--green-bg)}
+.parent h3 {color:var(--green);font-size:39px}
+.parent p {font-size:29px;margin-top:4px}
+.exchange {height:128px;display:flex;align-items:center;justify-content:center;gap:36px}
+.direction {display:flex;align-items:center;gap:12px;font-size:27px;line-height:1.22}
+.direction b {font-size:44px;font-weight:400;color:var(--green)}
+.child {border:2.5px solid var(--ink);border-radius:var(--wob);padding:24px 32px 27px;text-align:center;background:#fff5}
+.child h3 {font-size:36px}
+.child .local {display:flex;gap:10px;justify-content:center;margin:19px 0 12px}
+.child .chunk {font-size:27px;min-height:65px;max-width:214px}
+.child p {font-size:26px;color:var(--muted)}
+.tradeoff {display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:30px}
+.tradeoff p {font-size:30px;padding-top:16px;border-top:2px dashed var(--line)}
+.tradeoff strong {font-weight:600;color:var(--green)}
+.tradeoff p:last-child strong {color:var(--red)}
+
+/* 4: a flat comparative table for projection */
+.comparison {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:28px}
+.comparison col:first-child {width:20%}
+.comparison col:not(:first-child) {width:26.666%}
+.comparison th {text-align:left;font-size:37px;color:var(--green);font-weight:400;border-bottom:3px solid var(--ink);padding:13px 15px}
+.comparison td {font-size:29px;line-height:1.18;vertical-align:middle;padding:17px 15px;border-bottom:1.5px dashed var(--line)}
+.comparison tbody th {font-size:30px;color:var(--ink);border-bottom:1.5px dashed var(--line);vertical-align:middle;padding:18px 15px}
+.comparison tr.compaction {background:#e4ead9}
+.comparison .main-text {display:block;font-size:31px;color:var(--green)}
+.comparison small {display:block;font-size:25px;color:var(--muted);margin-top:5px}
+.comparison code {font-size:23px}
+.footnote {font-size:23px;line-height:1.25;color:var(--muted);margin-top:16px}
+.s4 .takeaway {margin-top:17px;font-size:29px}
+
+/* Presentation controls */
+#ui {position:fixed;bottom:9px;right:16px;display:flex;align-items:center;gap:9px;color:#e4dccb;font:14px var(--mono);z-index:5;background:#2a2824;padding:4px 8px;border-radius:6px}
+#ui button {font:inherit;color:inherit;background:transparent;border:1px solid #827968;border-radius:4px;cursor:pointer;padding:4px 9px}
+#ui button:disabled {opacity:.45;cursor:default}
+#notes {position:fixed;left:50%;bottom:55px;transform:translateX(-50%);width:min(1100px,92vw);max-height:55vh;overflow:auto;background:#28251f;color:#fff9ed;border:1px solid #b8ad97;border-radius:10px;padding:20px 24px;font:19px/1.5 'IBM Plex Sans','Segoe UI',sans-serif;display:none;z-index:6}
+#notes.on {display:block}
+@media(max-width:750px){#ui{right:4px;bottom:4px;gap:5px;font-size:11px}#ui button{padding:4px 6px}#notes{font-size:15px;bottom:45px}}
+@page {size:1920px 1080px;margin:0}
+@media print {
+  html,body {height:auto;overflow:visible;background:white}
+  #stage {position:static;transform:none!important;width:auto;height:auto}
+  .slide {display:flex!important;position:relative;width:1920px;height:1080px;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .slide:last-child {page-break-after:auto}
+  #ui,#notes {display:none!important}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Bài trình bày phần 3">
+  <section class="slide s1 active" aria-labelledby="title1" data-notes="30 giây. Khi coding agent đọc code, chỉnh sửa, chạy test rồi phân tích lỗi, mỗi lượt lại bổ sung dữ liệu vào context. Context overflow xảy ra khi vượt dung lượng cho phép. Context rot là khả năng khai thác thông tin suy giảm, có thể xảy ra trước khi đầy context. Các nghiên cứu của Chroma và Lost in the Middle cho thấy độ dài, thông tin gây nhiễu và vị trí của dữ liệu đều có thể ảnh hưởng kết quả. Vậy harness phải quản lý phần lịch sử đang tăng dần này như thế nào để vẫn hoàn thành mục tiêu ban đầu?">
+    <h1 id="title1">Dynamic Context Management &amp; Compaction</h1>
+    <p class="lead">Khi coding agent hoạt động qua hàng chục bước, context tích luỹ và khó quản lý hơn.</p>
+    <div class="loop" aria-label="Vòng lặp đọc code, sửa code, chạy test, phân tích lỗi và lặp lại">
+      <div class="box">Đọc code</div><span class="arrow">→</span><div class="box">Sửa code</div><span class="arrow">→</span><div class="box">Chạy test</div><span class="arrow">→</span><div class="box">Phân tích lỗi</div><span class="repeat">↻ Lặp lại</span>
+    </div>
+    <figure class="growth" aria-label="Minh hoạ lịch sử tăng dần qua các vòng lặp; đường đỏ là giới hạn context">
+      <div class="limit">Giới hạn context</div>
+      <div class="label">Bước đầu</div><div class="history"><span class="segment goal">Mục tiêu</span><span class="segment noise">Code</span><span class="segment current">Test</span></div>
+      <div class="label">Sau nhiều bước</div><div class="history"><span class="segment goal">Mục tiêu</span><span class="segment noise">Code</span><span class="segment noise">Log</span><span class="segment noise">Diff</span><span class="segment noise">Test</span><span class="segment current">Lỗi mới</span></div>
+      <div class="label">Session dài</div><div class="history"><span class="segment goal">Mục tiêu</span><span class="segment noise">Code</span><span class="segment noise">Log</span><span class="segment noise">Diff</span><span class="segment noise">Test</span><span class="segment noise">Log</span><span class="segment noise">Fix</span><span class="segment current">Test mới</span></div>
+    </figure>
+    <div class="problem-pair">
+      <article><h3>Context overflow</h3><p>Vượt dung lượng context cho phép.</p></article>
+      <article><h3>Context rot</h3><p>Model có thể khó khai thác thông tin quan trọng, ngay cả khi context chưa đầy.</p></article>
+    </div>
+    <p class="evidence">Chroma (2025) và Lost in the Middle (2023) ghi nhận ảnh hưởng của độ dài, nhiễu và vị trí thông tin.</p>
+    <p class="research-question"><strong>Bài toán cốt lõi</strong><br>Làm sao thu gọn context trong session dài mà vẫn giữ đủ thông tin để agent hoàn thành tác vụ ban đầu?</p>
+    <footer class="sources">Nguồn: <a href="https://www.trychroma.com/research/context-rot" target="_blank" rel="noopener">Chroma — Context Rot</a> · <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a> · <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Context engineering</a></footer>
+  </section>
+
+  <section class="slide s2" aria-labelledby="title2" data-notes="70 giây. Có bốn nhóm giải pháp. Ba nhóm đầu tác động trực tiếp lên context hiện tại. Pruning cắt output quá dài hoặc bỏ kết quả tool cũ sau khi đã dùng, ví dụ giữ lỗi và stack trace của build. Compaction xử lý lịch sử dài hơn: sliding window giữ các lượt gần đây, còn summarization hoặc native compaction chuyển phần thông tin cũ sang dạng ngắn hơn. Bản tóm tắt có thể bỏ sót chi tiết, nên cần giữ mục tiêu, ràng buộc, quyết định, file đã sửa và các lỗi chưa giải quyết. Offloading giữ thông tin bên ngoài context, ví dụ lưu log đầy đủ và ghi chú tiến độ vào file, để agent chỉ giữ đường dẫn và đọc lại đúng lúc. Pruning, compaction và offloading có thể được áp dụng cùng nhau.">
+    <h2 id="title2">Pruning, Compaction &amp; Offloading</h2>
+    <p class="lead">Ba cách giảm dữ liệu đang nằm trong context, đồng thời duy trì trạng thái tác vụ.</p>
+    <div class="transformations">
+      <span></span><span class="column-label">Trước khi xử lý</span><span></span><span class="column-label">Sau khi xử lý</span>
+      <div class="method"><h3>1. Output pruning</h3><p>Cắt ngắn output, bỏ kết quả đã cũ.</p></div>
+      <div class="before"><div class="stack"><span class="chunk removed">Log dài, lặp lại</span><span class="chunk current">Lỗi</span><span class="chunk current">Trace</span></div></div><span class="arrow">→</span>
+      <div class="after"><div class="stack"><span class="chunk current">Lỗi</span><span class="chunk current">Trace</span></div></div>
+      <div class="method"><h3>2. Compaction</h3><p>Nén lịch sử đã tích luỹ.</p></div>
+      <div class="before"><div class="stack"><span class="chunk goal">Mục tiêu</span><span class="chunk noise">Các bước cũ</span><span class="chunk noise">Kết quả cũ</span><span class="chunk current">Test mới</span></div></div><span class="arrow">→</span>
+      <div class="after"><div class="stack"><span class="chunk goal">Mục tiêu</span><span class="chunk summary">Compact state</span><span class="chunk current">Test mới</span></div></div>
+      <div class="method"><h3>3. Offloading</h3><p>Lưu chi tiết ra file, đọc lại khi cần.</p></div>
+      <div class="before"><div class="stack"><span class="chunk noise">Toàn bộ log &amp; tiến độ</span></div></div><span class="arrow">→</span>
+      <div class="after"><div class="file-link"><span class="chunk goal">Phát hiện + đường dẫn</span><span class="arrow">⇄</span><span class="file">Lưu ngoài context<code>integration.log</code><code>progress.md</code></span></div></div>
+    </div>
+    <div class="preserve"><strong>Cần giữ:</strong> mục tiêu · ràng buộc · quyết định · file đã sửa · lỗi chưa giải quyết · bước tiếp theo</div>
+    <p class="footnote">Compaction có thể làm mất chi tiết. File lưu trữ giúp khôi phục bằng chứng chính xác.</p>
+    <footer class="sources">Nguồn: <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic context engineering</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">Context editing API</a> · <a href="https://developers.openai.com/blog/run-long-horizon-tasks-with-codex" target="_blank" rel="noopener">Long-horizon tasks</a></footer>
+  </section>
+
+  <section class="slide s3" aria-labelledby="title3" data-notes="35 giây. Giải pháp thứ tư là subagent context isolation. Agent chính có thể giao một nhiệm vụ phân tích lỗi test cho một subagent, và giao review code cho một subagent khác. Mỗi agent có context window riêng, tự đọc file, chạy lệnh và xử lý log. Agent chính nhận phát hiện và bằng chứng ngắn gọn để ra quyết định. Nhờ vậy lịch sử chính ít bị nhiễu bởi các thao tác trung gian. Đổi lại, mỗi subagent cần thêm model calls, token và chi phí phối hợp.">
+    <h2 id="title3">4. Subagent Context Isolation</h2>
+    <p class="lead">Giao tác vụ chuyên biệt cho agent có context window riêng.</p>
+    <figure class="agent-flow" aria-label="Agent chính giao phân tích lỗi và review code cho hai subagent riêng, mỗi subagent trả về kết quả ngắn gọn">
+      <div class="parent"><h3>Main agent</h3><p>Mục tiêu · ràng buộc · trạng thái triển khai</p></div>
+      <div class="exchange"><div class="direction"><b>↓</b><span>Giao việc</span></div><div class="direction"><b>↑</b><span>Nguyên nhân<br>+ bằng chứng</span></div></div>
+      <div class="exchange"><div class="direction"><b>↓</b><span>Giao việc</span></div><div class="direction"><b>↑</b><span>Phát hiện<br>+ đề xuất sửa</span></div></div>
+      <div class="child"><h3>Subagent A · Phân tích lỗi</h3><div class="local"><span class="chunk noise">Test logs</span><span class="chunk noise">Stack trace</span><span class="chunk current">Root cause</span></div><p>Context window riêng</p></div>
+      <div class="child"><h3>Subagent B · Review code</h3><div class="local"><span class="chunk noise">File reads</span><span class="chunk noise">Diff</span><span class="chunk current">Findings</span></div><p>Context window riêng</p></div>
+    </figure>
+    <div class="tradeoff"><p><strong>Lợi ích:</strong> giảm log và lịch sử trung gian trong context chính.</p><p><strong>Đánh đổi:</strong> thêm model calls, token và chi phí phối hợp.</p></div>
+    <footer class="sources">Nguồn: <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code subagents</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents" target="_blank" rel="noopener">Codex subagents</a> · <a href="https://geminicli.com/docs/core/subagents/" target="_blank" rel="noopener">Gemini CLI subagents</a></footer>
+  </section>
+
+  <section class="slide s4" aria-labelledby="title4" data-notes="65 giây. Claude Code, Codex và Gemini CLI đều kết hợp các kỹ thuật trên. Với pruning, Claude Code lưu output lớn ra file rồi đưa preview vào context; Codex giới hạn token cho mỗi tool output; Gemini CLI có truncation và cấu hình masking. Khác biệt chính ở compaction: Claude Code dùng tóm tắt văn bản và có thể hướng dẫn /compact giữ thông tin cụ thể. Codex với provider hỗ trợ native compaction dùng một encrypted compaction item và giữ một số message. Source hiện tại thực hiện request streaming riêng có compaction trigger. Gemini CLI nén lịch sử bằng LLM, giữ phần gần đây và hỗ trợ /compress. Cả ba có memory qua các session và subagents. Có thể kết hợp các cơ chế để giữ context đủ gọn, nhưng vẫn cần giữ các quyết định và bằng chứng giúp agent tiếp tục công việc. Lưu ý Q&A: Gemini CLI có contextManagement experimental cho output masking; Codex Memories mặc định tắt, Claude Auto Memory mặc định bật trong local session với ngoại lệ.">
+    <h2 id="title4">So sánh ba coding harness</h2>
+    <p class="lead">Bốn kỹ thuật được triển khai như thế nào trong thực tế?</p>
+    <table class="comparison">
+      <colgroup><col><col><col><col></colgroup>
+      <thead><tr><th scope="col">Kỹ thuật</th><th scope="col">Claude Code</th><th scope="col">Codex</th><th scope="col">Gemini CLI</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pruning</th><td>Preview output lớn</td><td>Token limit mỗi tool output</td><td>Truncation &amp; masking*</td></tr>
+        <tr class="compaction"><th scope="row">Compaction</th><td><span class="main-text">Text summary</span><small><code>/compact</code> + focus</small></td><td><span class="main-text">Native compaction</span><small>Encrypted item + message giữ lại**</small></td><td><span class="main-text">Rolling summary</span><small><code>/compress</code> + lượt gần đây</small></td></tr>
+        <tr><th scope="row">Offloading &amp; memory</th><td>File log · Auto Memory</td><td>Markdown notes<br>Memories (opt-in)</td><td>File output · Markdown memory</td></tr>
+        <tr><th scope="row">Subagent isolation</th><td>Context riêng</td><td>Agent thread riêng</td><td>Context riêng</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">* Masking có cấu hình experimental. &nbsp; ** Với provider hỗ trợ native compaction.</p>
+    <div class="takeaway">Kết hợp bốn kỹ thuật để giữ context hữu ích cho bước tiếp theo và bảo toàn trạng thái tác vụ.</div>
+    <footer class="sources">Nguồn: <a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code</a> · <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">tool output</a> · <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a> · <a href="https://github.com/openai/codex/blob/main/codex-rs/core/src/compact_remote_v2.rs" target="_blank" rel="noopener">Codex V2</a> · <a href="https://learn.chatgpt.com/docs/config-file/config-reference" target="_blank" rel="noopener">config</a> · <a href="https://learn.chatgpt.com/docs/customization/memories" target="_blank" rel="noopener">memories</a> · <a href="https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/context/chatCompressionService.ts" target="_blank" rel="noopener">Gemini compression</a> · <a href="https://geminicli.com/docs/reference/configuration/" target="_blank" rel="noopener">config</a> · <a href="https://geminicli.com/docs/tools/memory/" target="_blank" rel="noopener">memory</a></footer>
+  </section>
+</main>
+<aside id="notes" aria-label="Ghi chú thuyết trình"></aside>
+<nav id="ui" aria-label="Điều khiển slide">
+  <button id="prev" type="button" aria-label="Slide trước">←</button><span id="counter" aria-live="polite"></span><button id="next" type="button" aria-label="Slide tiếp">→</button>
+  <button id="fullscreen" type="button">F Toàn màn hình</button><button id="toggle-notes" type="button" aria-pressed="false">N Ghi chú</button>
+</nav>
+<script>
+const stage = document.getElementById('stage');
+const slides = Array.from(document.querySelectorAll('.slide'));
+const counter = document.getElementById('counter');
+const notes = document.getElementById('notes');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const notesButton = document.getElementById('toggle-notes');
+let current = 0;
+function fit() {
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+function show(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+  counter.textContent = `${current + 1} / ${slides.length}`;
+  notes.textContent = slides[current].dataset.notes;
+  prev.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+  history.replaceState(null, '', `#${current + 1}`);
+}
+function toggleNotes() {
+  const enabled = notes.classList.toggle('on');
+  notesButton.setAttribute('aria-pressed', String(enabled));
+}
+async function toggleFullscreen() {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+}
+prev.addEventListener('click', () => show(current - 1));
+next.addEventListener('click', () => show(current + 1));
+notesButton.addEventListener('click', toggleNotes);
+document.getElementById('fullscreen').addEventListener('click', toggleFullscreen);
+window.addEventListener('resize', fit);
+window.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('a, button')) return;
+  const key = event.key;
+  if (['ArrowRight','PageDown',' ','Enter'].includes(key)) {event.preventDefault();show(current + 1);}
+  else if (['ArrowLeft','PageUp','Backspace'].includes(key)) {event.preventDefault();show(current - 1);}
+  else if (key === 'Home') show(0);
+  else if (key === 'End') show(slides.length - 1);
+  else if (key.toLowerCase() === 'n') toggleNotes();
+  else if (key.toLowerCase() === 'f') toggleFullscreen();
+  else if (key === 'Escape' && notes.classList.contains('on')) toggleNotes();
+});
+stage.addEventListener('click', event => {
+  if (event.target.closest('a, button') || getSelection()?.toString()) return;
+  const rect = stage.getBoundingClientRect();
+  show((event.clientX - rect.left) / rect.width < .3 ? current - 1 : current + 1);
+});
+fit();
+show((Number.parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
