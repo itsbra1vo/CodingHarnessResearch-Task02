@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -115,6 +115,25 @@ code {font-family:var(--mono);font-size:.84em}
 .footnote {font-size:23px;line-height:1.25;color:var(--muted);margin-top:16px}
 .s4 .takeaway {margin-top:17px;font-size:29px}
 
+/* 4: comparison focused on compaction architecture */
+.architecture {display:grid;grid-template-columns:20% repeat(3,minmax(0,1fr));margin-top:25px;align-items:start}
+.architecture article {padding:0 17px;text-align:center;border-right:2px dashed var(--line)}
+.architecture .architecture-label {align-self:center;font-size:30px;padding:12px 15px}
+.architecture article:last-child {padding-right:0;border-right:0}
+.architecture h3 {font-size:37px;color:var(--green);margin-bottom:16px}
+.architecture .history-strip {display:flex;gap:7px;min-height:62px}
+.architecture .history-strip .chunk {font-size:25px}
+.architecture .flow-arrow {font-size:36px;line-height:1;color:var(--green);margin:8px 0}
+.architecture .compact-output {display:flex;gap:8px;align-items:stretch;justify-content:center;min-height:85px}
+.architecture .compact-output .chunk {font-size:26px}
+.architecture .compact-output .summary {flex:1.4}
+.architecture .compact-output .retained {flex:.75;font-size:22px}
+.architecture .detail {font-size:24px;line-height:1.25;margin-top:10px;min-height:60px}
+.architecture .command {font-size:23px;color:var(--muted);margin-top:5px}
+.s4 .comparison {margin-top:16px;border-top:2px solid var(--line)}
+.s4 .comparison td,.s4 .comparison tbody th {padding:12px 15px;font-size:27px;line-height:1.2}
+.s4 .footnote {margin-top:12px;font-size:22px}
+
 /* Presentation controls */
 #ui {position:fixed;bottom:9px;right:16px;display:flex;align-items:center;gap:9px;color:#e4dccb;font:14px var(--mono);z-index:5;background:#2a2824;padding:4px 8px;border-radius:6px}
 #ui button {font:inherit;color:inherit;background:transparent;border:1px solid #827968;border-radius:4px;cursor:pointer;padding:4px 9px}
@@ -189,21 +208,45 @@ code {font-family:var(--mono);font-size:.84em}
     <footer class="sources">Nguồn: <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code subagents</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents" target="_blank" rel="noopener">Codex subagents</a> · <a href="https://geminicli.com/docs/core/subagents/" target="_blank" rel="noopener">Gemini CLI subagents</a></footer>
   </section>
 
-  <section class="slide s4" aria-labelledby="title4" data-notes="65 giây. Claude Code, Codex và Gemini CLI đều kết hợp các kỹ thuật trên. Với pruning, Claude Code lưu output lớn ra file rồi đưa preview vào context; Codex giới hạn token cho mỗi tool output; Gemini CLI có truncation và cấu hình masking. Khác biệt chính ở compaction: Claude Code dùng tóm tắt văn bản và có thể hướng dẫn /compact giữ thông tin cụ thể. Codex với provider hỗ trợ native compaction dùng một encrypted compaction item và giữ một số message. Source hiện tại thực hiện request streaming riêng có compaction trigger. Gemini CLI nén lịch sử bằng LLM, giữ phần gần đây và hỗ trợ /compress. Cả ba có memory qua các session và subagents. Có thể kết hợp các cơ chế để giữ context đủ gọn, nhưng vẫn cần giữ các quyết định và bằng chứng giúp agent tiếp tục công việc. Lưu ý Q&A: Gemini CLI có contextManagement experimental cho output masking; Codex Memories mặc định tắt, Claude Auto Memory mặc định bật trong local session với ngoại lệ.">
+  <section class="slide s4" aria-labelledby="title4" data-notes="65 giây. Cả ba coding harness đều sử dụng các kỹ thuật đã trình bày. Khác biệt dễ thấy nhất là cách compact lịch sử. Claude Code tạo bản tóm tắt bằng văn bản, có thể dùng /compact với focus để giữ nội dung quan trọng. Codex với provider tương thích dùng native compaction, nhận một encrypted item cùng các message được giữ lại. Gemini CLI dùng rolling summarization, tóm tắt lịch sử cũ và giữ các lượt gần đây. Cả ba có khả năng giảm tool output, lưu thông tin ngoài context và cách ly tác vụ bằng subagent. Các sơ đồ minh họa cơ chế, kích thước khối không phải số liệu thực tế.">
     <h2 id="title4">So sánh ba coding harness</h2>
-    <p class="lead">Bốn kỹ thuật được triển khai như thế nào trong thực tế?</p>
-    <table class="comparison">
+    <p class="lead">Khác biệt nổi bật ở compaction, cùng với cách triển khai các kỹ thuật còn lại.</p>
+    <div class="architecture">
+      <div class="architecture-label">Compaction</div>
+      <article>
+        <h3>Claude Code</h3>
+        <div class="history-strip"><span class="chunk noise">Lịch sử hội thoại</span></div>
+        <div class="flow-arrow" aria-hidden="true">↓</div>
+        <div class="compact-output"><span class="chunk summary">Text summary</span></div>
+        <p class="detail">Tóm tắt bằng ngôn ngữ tự nhiên, có thể định hướng nội dung cần giữ.</p>
+        <p class="command"><code>/compact</code> + focus</p>
+      </article>
+      <article>
+        <h3>Codex</h3>
+        <div class="history-strip"><span class="chunk noise">Lịch sử hội thoại</span></div>
+        <div class="flow-arrow" aria-hidden="true">↓</div>
+        <div class="compact-output"><span class="chunk summary">Encrypted<br>compaction item</span><span class="chunk goal retained">Message<br>giữ lại</span></div>
+        <p class="detail">Native compaction tạo biểu diễn opaque dành cho model.</p>
+        <p class="command">Với provider tương thích</p>
+      </article>
+      <article>
+        <h3>Gemini CLI</h3>
+        <div class="history-strip"><span class="chunk noise">Lịch sử cũ</span><span class="chunk current">Lượt gần đây</span></div>
+        <div class="flow-arrow" aria-hidden="true">↓</div>
+        <div class="compact-output"><span class="chunk summary">Text summary</span><span class="chunk current retained">Lượt gần đây</span></div>
+        <p class="detail">Rolling summarization, giữ lại phần lịch sử gần đây.</p>
+        <p class="command"><code>/compress</code></p>
+      </article>
+    </div>
+    <table class="comparison" aria-label="So sánh pruning, offloading và subagent isolation">
       <colgroup><col><col><col><col></colgroup>
-      <thead><tr><th scope="col">Kỹ thuật</th><th scope="col">Claude Code</th><th scope="col">Codex</th><th scope="col">Gemini CLI</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Pruning</th><td>Preview output lớn</td><td>Token limit mỗi tool output</td><td>Truncation &amp; masking*</td></tr>
-        <tr class="compaction"><th scope="row">Compaction</th><td><span class="main-text">Text summary</span><small><code>/compact</code> + focus</small></td><td><span class="main-text">Native compaction</span><small>Encrypted item + message giữ lại**</small></td><td><span class="main-text">Rolling summary</span><small><code>/compress</code> + lượt gần đây</small></td></tr>
+        <tr><th scope="row">Pruning</th><td>Preview output lớn</td><td>Token limit mỗi output</td><td>Truncation &amp; masking*</td></tr>
         <tr><th scope="row">Offloading &amp; memory</th><td>File log · Auto Memory</td><td>Markdown notes<br>Memories (opt-in)</td><td>File output · Markdown memory</td></tr>
-        <tr><th scope="row">Subagent isolation</th><td>Context riêng</td><td>Agent thread riêng</td><td>Context riêng</td></tr>
+        <tr><th scope="row">Subagent isolation</th><td>Context window riêng</td><td>Agent thread riêng</td><td>Context window riêng</td></tr>
       </tbody>
     </table>
-    <p class="footnote">* Masking có cấu hình experimental. &nbsp; ** Với provider hỗ trợ native compaction.</p>
-    <div class="takeaway">Kết hợp bốn kỹ thuật để giữ context hữu ích cho bước tiếp theo và bảo toàn trạng thái tác vụ.</div>
+    <p class="footnote">* Masking có cấu hình experimental. Sơ đồ compaction mang tính minh họa.</p>
     <footer class="sources">Nguồn: <a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code</a> · <a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">tool output</a> · <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a> · <a href="https://github.com/openai/codex/blob/main/codex-rs/core/src/compact_remote_v2.rs" target="_blank" rel="noopener">Codex V2</a> · <a href="https://learn.chatgpt.com/docs/config-file/config-reference" target="_blank" rel="noopener">config</a> · <a href="https://learn.chatgpt.com/docs/customization/memories" target="_blank" rel="noopener">memories</a> · <a href="https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/context/chatCompressionService.ts" target="_blank" rel="noopener">Gemini compression</a> · <a href="https://geminicli.com/docs/reference/configuration/" target="_blank" rel="noopener">config</a> · <a href="https://geminicli.com/docs/tools/memory/" target="_blank" rel="noopener">memory</a></footer>
   </section>
 </main>
@@ -268,3 +311,4 @@ show((Number.parseInt(location.hash.slice(1), 10) || 1) - 1);
 </script>
 </body>
 </html>
+
