@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần 2: Context Assembly &amp; Prompt Caching — Slide thuyết trình</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://dzungtri.github.io/vibe2specdriven/slides/fonts/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --ink:#12161F; --ink2:#1D2432; --paper:#F6F4EE; --paper2:#EAE6DA;
+  --teal:#2FB9A3; --tealD:#0A6657; --amber:#E9A23B;
+  --c1:#2FB9A3; --c2:#6CBE8A; --c3:#A6BC6B; --c4:#CFAE56; --c5:#E9A23B;
+  --softD:#B7C0CE; --softL:#4A5568; --lineL:#D5D0C2;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0e14;overflow:hidden;font-family:'IBM Plex Sans','Segoe UI',Roboto,Arial,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:96px 128px 120px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.dark{background:var(--ink);color:var(--paper)}
+.light{background:var(--paper);color:var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:2px;color:var(--tealD);margin-bottom:14px}
+.dark .eyebrow{color:var(--teal)}
+h1{font-size:80px;font-weight:700;line-height:1.05}
+h2{font-size:64px;font-weight:600;line-height:1.1}
+h3{font-size:40px;font-weight:600;line-height:1.15}
+.sub{font-size:40px;color:var(--softD);margin-top:20px}
+.lead{font-size:28px;line-height:1.4;color:var(--softL);margin-top:14px}
+.dark .lead{color:var(--softD)}
+code,.mono{font-family:var(--mono)}
+
+/* cards */
+.row{display:flex;gap:32px}
+.card{flex:1;padding:40px;border-radius:20px;background:var(--paper2);display:flex;flex-direction:column;gap:14px}
+.dark .card{background:var(--ink2)}
+.card .num{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--tealD)}
+.dark .card .num{color:var(--teal)}
+.card p{font-size:28px;line-height:1.4;color:var(--softL)}
+.dark .card p{color:var(--softD)}
+.card .goal{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--tealD);margin-top:6px}
+.dark .card .goal{color:var(--teal)}
+
+/* slide 1 */
+.s1 .bridge{font-size:32px;line-height:1.4;margin-top:44px;max-width:1400px}
+.s1 .row{margin-top:44px}
+.s1 .quote{font-size:28px;color:var(--softD);margin-top:36px}
+
+/* slide 2 */
+.s2 .panels{display:flex;gap:40px;margin-top:36px;align-items:flex-start}
+.s2 .left{width:584px;flex:none}
+.s2 .right{flex:1}
+.bar{display:flex;gap:6px;margin-top:16px}
+.bar div{height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:26px;color:var(--ink)}
+.w1{flex:12}.w2{flex:12}.w3{flex:14}.w4{flex:20}.w5{flex:26}
+.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4)}.k5{background:var(--c5)}
+.legend{margin-top:20px;display:flex;flex-direction:column;gap:6px}
+.legend p{font-size:28px;display:flex;align-items:center;gap:14px}
+.legend i{width:20px;height:20px;border-radius:6px;flex:none}
+.note{font-size:24px;line-height:1.4;color:var(--softL);margin-top:12px}
+.callout{margin-top:24px;padding:28px;border-radius:16px;background:var(--paper2);font-size:24px;line-height:1.4;color:var(--ink)}
+.callout b{font-weight:600}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-family:var(--mono);font-size:24px;font-weight:600;color:var(--tealD);padding:10px 20px;border-bottom:2px solid var(--ink)}
+td{padding:10px 20px;font-size:24px;line-height:1.4;vertical-align:top;border-bottom:1px solid var(--lineL)}
+td.h{font-size:26px;font-weight:600;white-space:nowrap}
+td code{font-size:22px;overflow-wrap:anywhere}
+td.muted{color:var(--softL);font-style:italic}
+.s2 th:nth-child(2){width:400px}
+.s2 td code{overflow-wrap:normal;white-space:nowrap}
+
+/* slide 3 */
+.s3 .cols{display:flex;gap:48px;margin-top:36px}
+.s3 .col{flex:1}
+.s3 .hd{font-size:40px;font-weight:600}
+.s3 .hsub{font-size:24px;color:var(--softD);margin-top:6px;margin-bottom:14px}
+.chip{display:flex;justify-content:space-between;align-items:center;padding:12px 28px;border-radius:12px;margin-top:10px;font-size:28px}
+.chip .tag{font-family:var(--mono);font-size:24px;font-weight:600}
+.miss{background:rgba(233,162,59,.18)}.miss .tag{color:var(--amber)}
+.hit{background:rgba(47,185,163,.2)}.hit .tag{color:var(--teal)}
+.dyn{background:var(--amber);color:var(--ink)}
+.strip{margin-top:28px;padding:24px 32px;border-radius:16px;background:var(--ink2);font-size:26px;line-height:1.4;color:var(--softD)}
+.strip b{color:var(--paper);font-weight:600}
+
+/* slide 4 */
+.s4 table{margin-top:32px}
+.s4 td{font-size:26px;padding:18px 20px}
+.s4 td.h{font-size:28px;white-space:normal}
+.s4 .big{display:block;font-family:var(--mono);font-size:24px;color:var(--tealD);margin-bottom:4px}
+.s4 .close{margin-top:32px;padding:28px 36px;border-radius:16px;background:var(--ink);color:var(--paper);font-size:32px;line-height:1.4}
+.s4 .close span{display:block;font-size:24px;color:var(--softD);margin-top:8px}
+
+/* UI chrome (outside the scaled stage) */
+#ui{position:fixed;right:18px;bottom:12px;font:500 14px 'JetBrains Mono',monospace;color:#8b95a7;z-index:5;user-select:none}
+#notes{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);max-width:min(1100px,92vw);background:rgba(0,0,0,.88);color:#fff;padding:16px 22px;border-radius:12px;font:400 17px/1.5 'IBM Plex Sans',Arial,sans-serif;display:none;z-index:6}
+#notes.on{display:block}
+
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  #stage{position:static;transform:none!important;width:auto;height:auto}
+  .slide{display:flex!important;position:relative;width:1920px;height:1080px;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #ui,#notes{display:none!important}
+}
+
+/* Reference theme: warm sketch-paper, hand-drawn borders and green/red/amber labels */
+:root{
+  --paper:#f5f0e4; --paper2:#efe8d8; --ink:#262626; --ink2:#4a4a4a; --mute:#7a7468;
+  --green:#3f6236; --green2:#5b7f4f; --greenbg:#dfe6d2; --red:#b3332b; --redbg:#f3d9d3;
+  --yellow:#f6e08f; --orange:#c97a2b; --blue:#3b5f8a;
+  --hand:'Pangolin','Patrick Hand','Comic Sans MS',cursive;
+  --title:'Pangolin','Patrick Hand','Comic Sans MS',cursive;
+  --wob:255px 18px 225px 15px / 15px 225px 18px 255px;
+  --wob2:15px 225px 15px 255px / 255px 15px 225px 18px;
+}
+html,body{
+  background:#2a2824;
+  font-family:var(--hand);
+  color:var(--ink);
+}
+.slide,.slide.dark,.slide.light{
+  color:var(--ink);
+  background:var(--paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(ellipse at 90% 95%,rgba(160,140,100,.12),transparent 55%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .35  0 0 0 0 .25  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  font-family:var(--hand);
+  font-size:28px;
+  line-height:1.35;
+  padding:56px 80px 60px;
+}
+h1,h2,h3{
+  font-family:var(--title);
+  font-weight:400;
+  letter-spacing:.5px;
+}
+h1{font-size:72px}
+h2{font-size:58px}
+h3{font-size:36px}
+.sub{color:var(--ink2)}
+.lead,.dark .lead{color:var(--mute)}
+.eyebrow,.dark .eyebrow{
+  display:inline-block;
+  align-self:flex-start;
+  margin-bottom:18px;
+  padding:5px 22px 4px 16px;
+  border-radius:var(--wob);
+  background:var(--green);
+  color:#f5f0e4;
+  font-family:var(--title);
+  font-size:30px;
+  letter-spacing:.5px;
+  transform:rotate(-2deg);
+}
+.card,.dark .card{
+  border:2.5px solid var(--ink);
+  border-radius:var(--wob);
+  background:rgba(255,255,255,.28);
+  color:var(--ink);
+  box-shadow:none;
+}
+.card:nth-child(2),.dark .card:nth-child(2){border-radius:var(--wob2)}
+.card p,.dark .card p,.card .num,.dark .card .num,.card .goal,.dark .card .goal{
+  color:var(--ink);
+}
+.card .num,.dark .card .num{
+  display:inline-flex;
+  width:46px;height:46px;
+  align-items:center;justify-content:center;
+  border-radius:50%;
+  background:var(--green);
+  color:#fff;
+  font-family:var(--title);
+}
+.card .goal,.dark .card .goal{
+  font-family:var(--hand);
+  background:linear-gradient(transparent 55%,var(--yellow) 55%,var(--yellow) 92%,transparent 92%);
+  align-self:flex-start;
+  padding:0 3px;
+  font-weight:400;
+}
+.s1 .quote{color:var(--ink2)}
+.s2 .lead{margin-top:12px}
+.bar div{color:var(--ink);border:1.5px solid var(--ink);font-family:var(--mono)}
+.k1{background:#dfe6d2!important}.k2{background:#cbd9b8!important}.k3{background:#e6dcad!important}.k4{background:#f1c98c!important}.k5{background:#e3a85d!important}
+.legend i{border:1.5px solid var(--ink)}
+.note{color:var(--mute)}
+.callout{
+  border:2.5px dashed var(--ink2);
+  border-radius:var(--wob2);
+  background:rgba(246,224,143,.25);
+  color:var(--ink);
+  font-size:24px;
+}
+table{border-collapse:collapse}
+th{
+  color:var(--green);
+  border-bottom:2.5px dashed var(--ink2);
+  font-family:var(--title);
+}
+td{
+  border-bottom:1.5px dashed rgba(74,74,74,.45);
+  color:var(--ink);
+}
+td.muted{color:var(--mute)}
+.chip{
+  border:2.5px solid var(--ink);
+  border-radius:var(--wob);
+  color:var(--ink);
+}
+.miss{background:rgba(243,217,211,.45)!important;border-color:var(--red)}
+.miss .tag{color:var(--red)}
+.hit{background:rgba(223,230,210,.55)!important;border-color:var(--green)}
+.hit .tag{color:var(--green)}
+.dyn{background:var(--yellow)!important;color:var(--ink)}
+.strip{
+  border:2.5px dashed var(--ink2);
+  border-radius:var(--wob2);
+  background:rgba(246,224,143,.25);
+  color:var(--ink);
+  font-size:26px;
+}
+.strip b{color:var(--green)}
+.s4 .big{color:var(--green)}
+.s4 .close{
+  border:2.5px dashed var(--ink2);
+  border-radius:var(--wob2);
+  background:rgba(246,224,143,.25);
+  color:var(--ink);
+  font-family:var(--hand);
+}
+.s4 .close span{color:var(--ink2)}
+#ui{color:#b6ad9a;font-family:var(--mono)}
+#notes{font-family:var(--hand)}
+.sources{position:absolute;left:80px;right:80px;bottom:24px;font-family:var(--mono);font-size:15px;line-height:1.35;color:var(--mute)}
+.sources a{color:var(--green);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.sources a:hover{text-decoration-style:solid}
+.flow3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:36px}
+.flow3 .card{padding:28px}
+.metric{display:inline-block;margin-top:12px;padding:8px 14px;border:2px dashed var(--ink2);border-radius:var(--wob);font-family:var(--title);font-size:24px;background:rgba(246,224,143,.25)}
+.source-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:32px}
+.source-grid .box{padding:24px;border:2.5px solid var(--ink);border-radius:var(--wob);background:rgba(255,255,255,.28)}
+.source-grid h3{margin-bottom:10px}
+.prompt-chain{display:flex;align-items:center;gap:10px;margin-top:34px}
+.prompt-chain .step{flex:1;min-height:112px;padding:18px;border:2.5px solid var(--ink);border-radius:var(--wob);text-align:center;font-family:var(--title);font-size:27px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.28)}
+.prompt-chain .arrow{font-size:34px;color:var(--orange)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:30px}
+.two-col .box{padding:24px}
+.takeaway{margin-top:28px;padding:20px 28px;border:2.5px dashed var(--ink2);border-radius:var(--wob2);background:rgba(246,224,143,.25);font-size:30px}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- Slide 1 -->
+<section class="slide light s1 active" data-notes="Khoảng 90 giây. Nối từ phần 1: retrieval đã chọn 5–10 file. Vấn đề tiếp theo là mỗi phần trong request đều tiêu token. Trích dẫn chứng cớ: Anthropic định nghĩa context window và cảnh báo context rot; Claude Code minh hoạ file read, rule và tool output đều cộng vào context.">
+  <p class="eyebrow">CODING HARNESS · PHẦN 2</p>
+  <h1>Context Assembly &amp; Caching</h1>
+  <p class="sub">Lắp ngữ cảnh đúng · giữ context sạch · tái sử dụng tiền tố</p>
+  <div class="flow3">
+    <div class="card"><p class="num">01</p><h3>Phân bổ context</h3><p>Ưu tiên thông tin cần cho tác vụ hiện tại.</p><p class="goal">Token Budgeting</p></div>
+    <div class="card"><p class="num">02</p><h3>Quy ước dự án</h3><p>Nạp hướng dẫn phù hợp phạm vi làm việc.</p><p class="goal">Project Rules</p></div>
+    <div class="card"><p class="num">03</p><h3>Tái sử dụng tiền tố</h3><p>Đặt phần ít thay đổi trước phần hay thay đổi.</p><p class="goal">Prompt Caching</p></div>
+  </div>
+  <div class="takeaway">Context là working memory — thêm nhiều ngữ cảnh không tự động làm câu trả lời tốt hơn.</div>
+  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context window</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a></div>
+</section>
+
+<!-- Slide 2 -->
+<section class="slide light s2" data-notes="Khoảng 90 giây. Giải thích mọi thành phần trong request đều tính context: system prompt, message history, tool result và tool definition. Không đưa tỷ lệ cố định vì tài liệu không quy định tỷ lệ chung. Lưu ý Claude Code cho ví dụ minh hoạ, không phải ngân sách bắt buộc.">
+  <p class="eyebrow">TRỤ CỘT 1 · TOKEN BUDGETING</p>
+  <h2>Những gì đang chiếm context</h2>
+  <p class="lead">Mỗi thành phần đều là working memory — có cả input lẫn output.</p>
+  <div class="prompt-chain">
+    <div class="step">System prompt</div><div class="arrow">→</div>
+    <div class="step">Tool definitions</div><div class="arrow">→</div>
+    <div class="step">Rules / files</div><div class="arrow">→</div>
+    <div class="step">Tool results</div><div class="arrow">→</div>
+    <div class="step">Conversation</div>
+  </div>
+  <div class="source-grid">
+    <div class="box"><h3>Dữ liệu tích luỹ</h3><p>File đọc, kết quả terminal, lịch sử hội thoại đều cộng dần vào request tiếp theo.</p><span class="metric">Càng dài → context rot</span></div>
+    <div class="box"><h3>Nguyên tắc áp dụng</h3><p>Đặt ngữ cảnh cần thiết; loại bỏ hoặc tóm tắt phần chỉ phục vụ bước đã qua.</p><span class="metric">Curate, không chỉ add</span></div>
+  </div>
+  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context breakdown</a></div>
+</section>
+
+<!-- Slide 3 -->
+<section class="slide light s3" data-notes="Khoảng 90 giây. Đây là project memory, không đưa tên harness chưa có tài liệu chính thức. Claude Code và Codex đều có cơ chế nạp instruction theo phạm vi. VS Code Copilot tài liệu cho biết có AGENTS.md, .github instructions và path-specific instructions.">
+  <p class="eyebrow">TRỤ CỘT 2 · PROJECT MEMORY &amp; RULES</p>
+  <h2>Quy ước theo phạm vi, không tải tất cả</h2>
+  <p class="lead">Rule càng gần code nó áp dụng càng cụ thể.</p>
+  <div class="source-grid">
+    <div class="box"><h3>Claude Code</h3><p><code>CLAUDE.md</code> nạp theo scope; <code>.claude/rules/*.md</code> hỗ trợ path-specific rules.</p><p><code>AGENTS.md</code> có thể thay thế CLAUDE.md.</p></div>
+    <div class="box"><h3>Codex</h3><p>Khởi tạo chuỗi <code>AGENTS.md</code> từ global đến thư mục làm việc; nested guidance được nối theo thứ tự từ root.</p></div>
+    <div class="box"><h3>GitHub Copilot</h3><p>Repo-wide: <code>.github/copilot-instructions.md</code>.</p><p>Path-specific: <code>.github/instructions/*.instructions.md</code>.</p></div>
+    <div class="box"><h3>VS Code</h3><p>Chỉ nạp instruction tương ứng harness; hỗ trợ <code>AGENTS.md</code>, <code>CLAUDE.md</code> và các file instruction theo workspace.</p></div>
+  </div>
+  <div class="sources">Nguồn: <a href="https://code.claude.com/docs/en/memory" target="_blank">Project memory</a> · <a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">AGENTS.md</a> · <a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Repository instructions</a> · <a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Custom instructions</a></div>
+</section>
+
+<!-- Slide 4 -->
+<section class="slide light s4" data-notes="Khoảng 2 phút. Prompt cache tái sử dụng KV state cho tiền tố. OpenAI nói cache reuse chỉ xảy ra khi toàn bộ rendered prefix giống nhau. Anthropic có explicit cache breakpoints hoặc automatic caching; không tuyên bố mọi harness. Đưa ví dụ thứ tự, nhưng gọi là nguyên tắc triển khai.">
+  <p class="eyebrow">TRỤ CỘT 3 · PROMPT CACHING</p>
+  <h2>Giữ tiền tố ổn định để cache hit</h2>
+  <p class="lead">Cache lưu trạng thái trung gian của prompt prefix — không lưu token riêng lẻ.</p>
+  <div class="prompt-chain">
+    <div class="step">System prompt</div><div class="arrow">→</div>
+    <div class="step">Tools</div><div class="arrow">→</div>
+    <div class="step">Rules / repo context</div><div class="arrow">→</div>
+    <div class="step">History</div><div class="arrow">→</div>
+    <div class="step">Dynamic input</div>
+  </div>
+  <div class="two-col">
+    <div class="box"><h3>Cache hit</h3><p>Toàn bộ tiền tố không đổi<br>→ tái sử dụng KV state, có thể giảm input cost và latency.</p></div>
+    <div class="box"><h3>Cache miss</h3><p>Chỉ cần một phần ở tiền tố thay đổi<br>→ phần phía sau có thể không khớp cache nữa.</p></div>
+  </div>
+  <div class="sources">Nguồn: <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching</a></div>
+</section>
+
+<!-- Slide 5 -->
+<section class="slide light s5" data-notes="Khoảng 90 giây. Không đưa 70-80% thành con số bắt buộc. Tài liệu Anthropic nói compaction là chiến lược chủ lực khi context lớn. Compaction có thể tóm tắt lịch sử cũ và giữ lượt gần đây theo cấu hình. Claude Code minh hoạ /compact và subagent.">
+  <p class="eyebrow">QUẢN LÝ ĐỘNG · COMPACT &amp; ISOLATE</p>
+  <h2>Khi session dài, thay đổi cách giữ context</h2>
+  <div class="two-col">
+    <div class="box"><h3>1 · Compaction</h3><p>Thay các turns cũ bằng bản tóm tắt khi cuộc hội thoại dài; có thể giữ recent turns nguyên văn.</p><p><b class="g">Claude Code:</b> <code>/compact</code> tạo structured summary.</p></div>
+    <div class="box"><h3>2 · Sub-agent Isolation</h3><p>Tách tác vụ tìm kiếm/log ra context riêng; agent chính chỉ nhận summary ngắn.</p><p><b class="g">Giữ bớt output lớn khỏi conversation chính.</b></p></div>
+  </div>
+  <div class="takeaway">Mục tiêu không phải “giữ mọi thứ” — mà giữ quyết định, trạng thái và ràng buộc cần cho bước tiếp theo.</div>
+  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context window</a> · <a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Subagents</a></div>
+</section>
+
+<!-- Slide 6 -->
+<section class="slide light s6" data-notes="Khoảng 60 giây. Chốt bằng ba câu hỏi có thể kiểm chứng. Nhắc audience rằng instructions guide the model and do not guarantee compliance. Tests và review vẫn cần. Không đưa phần source chưa dẫn chứng.">
+  <p class="eyebrow">3 CÂU HỎI ĐỂ ĐÁNH GIÁ HARNESS</p>
+  <h2>Assembly không chỉ là nối chuỗi text</h2>
+  <div class="flow3">
+    <div class="card"><p class="num">01</p><h3>Nạp gì?</h3><p>System, rules, tool definitions, history và file nào đang chiếm context?</p></div>
+    <div class="card"><p class="num">02</p><h3>Tái sử dụng gì?</h3><p>Đâu là tiền tố ổn định; phần nào biến đổi có thể làm cache miss?</p></div>
+    <div class="card"><p class="num">03</p><h3>Dọn gì?</h3><p>Compaction hoặc sub-agent giữ context chính sạch nhưng không mất quyết định quan trọng?</p></div>
+  </div>
+  <div class="takeaway">Cuối cùng: <b>instructions guide the model</b> — tests và code review vẫn là lớp kiểm chứng bắt buộc.</div>
+  <div class="sources">Nguồn tổng hợp: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction</a> · <a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Subagents</a> · <a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Custom instructions</a></div>
+</section>
+
+</div>
+
+<div id="notes"></div>
+<div id="ui"><span id="counter"></span> &nbsp;·&nbsp; ← → chuyển slide · F toàn màn hình · N ghi chú</div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var counter=document.getElementById('counter');
+  var notes=document.getElementById('notes');
+  var i=0;
+  function fit(){
+    var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('active',k===i)});
+    counter.textContent=(i+1)+' / '+slides.length;
+    notes.textContent=slides[i].getAttribute('data-notes')||'';
+    try{history.replaceState(null,'','#'+(i+1))}catch(e){}
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();show(i+1)}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();show(i-1)}
+    else if(k==='Home'){show(0)}
+    else if(k==='End'){show(slides.length-1)}
+    else if(k==='n'||k==='N'){notes.classList.toggle('on')}
+    else if(k==='f'||k==='F'){
+      if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+      else{document.exitFullscreen&&document.exitFullscreen()}
+    }
+  });
+  stage.addEventListener('click',function(e){
+    var r=stage.getBoundingClientRect();
+    show((e.clientX-r.left)/r.width<0.3?i-1:i+1);
+  });
+  var start=parseInt((location.hash||'').replace('#',''),10);
+  fit();
+  show(isNaN(start)?0:start-1);
+})();
+</script>
+</body>
+</html>
