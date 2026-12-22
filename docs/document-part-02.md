@@ -42,6 +42,8 @@ Chi tiết request khác nhau giữa API và sản phẩm. Sơ đồ này chỉ 
 
 Trong tài liệu Anthropic, context của request gồm system prompt, message history, tool definitions và dữ liệu như kết quả tool; phần output được sinh ra cũng sử dụng giới hạn context. Số liệu và cách tính cụ thể tùy nền tảng. Context lớn hơn không tự động đem lại câu trả lời tốt hơn: khi lượng thông tin tăng, chi tiết liên quan có thể khó được sử dụng chính xác hơn, hiện tượng thường được gọi là **context rot**. [Anthropic: Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows)
 
+**Context Overflow** là cách gọi chung trong tài liệu này cho tình huống tổng input và output dự kiến chạm hoặc vượt giới hạn context của model. Đây là vấn đề dung lượng; cách hệ thống xử lý (chặn request, cắt output hay yêu cầu rút gọn) tùy nền tảng. Context Rot khác ở chỗ chất lượng sử dụng thông tin có thể giảm ngay cả khi chưa chạm giới hạn.
+
 ### 1.3 Ba khái niệm không nên nhầm lẫn
 
 | Khái niệm | Câu hỏi trả lời | Tác dụng chính |
@@ -233,6 +235,10 @@ Ví dụ: agent được yêu cầu sửa một lỗi trong module thanh toán.
 ### Context window có phải là bộ nhớ dài hạn của agent không?
 
 Không. Đây là working memory của một lần xử lý/phiên theo cách sản phẩm quản lý. Hướng dẫn hoặc memory có thể được nạp lại từ file hay cơ chế riêng, nhưng không đồng nghĩa toàn bộ cuộc trò chuyện luôn nằm trong context.
+
+### Context Rot khác Context Overflow như thế nào?
+
+Context Rot là suy giảm chất lượng khi context dài hoặc nhiều nhiễu khiến thông tin liên quan khó được sử dụng chính xác. Context Overflow là giới hạn dung lượng: input cộng output dự kiến chạm hoặc vượt mức model hỗ trợ. Rot cần tuyển chọn thông tin; Overflow cần kiểm soát tổng dung lượng.
 
 ### Có phải nên đưa càng nhiều file vào context càng tốt?
 

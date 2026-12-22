@@ -252,89 +252,231 @@ td.muted{color:var(--mute)}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:30px}
 .two-col .box{padding:24px}
 .takeaway{margin-top:28px;padding:20px 28px;border:2.5px dashed var(--ink2);border-radius:var(--wob2);background:rgba(246,224,143,.25);font-size:30px}
+.slide-title{font-size:64px}
+.slide-subtitle{margin-top:12px;font-size:28px;color:var(--mute)}
+.intro-grid,.provider-grid,.issue-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;margin-top:30px}
+.intro-card,.provider-card,.issue-card,.cache-part{padding:24px;border:2.5px solid var(--ink);border-radius:var(--wob);background:rgba(255,255,255,.3)}
+.intro-card h3,.provider-card h3,.issue-card h3,.cache-part h3{font-size:34px;margin-bottom:8px}
+.intro-card p,.provider-card p,.issue-card p,.cache-part p{font-size:25px;line-height:1.3}
+.slide-intro .intro-card p,.slide-intro .slide-subtitle,.slide-intro .takeaway,.issue-summary,.issue-action{white-space:nowrap}
+.slide-intro{justify-content:center}
+.slide-intro .intro-grid{margin-top:44px}
+.slide-intro .intro-card{min-height:190px;padding:32px;justify-content:center}
+.slide-intro .takeaway{margin-top:38px;padding:26px 32px}
+.assembly-diagram{display:block;width:100%;height:auto;margin-top:20px}
+.assembly-diagram text,.cache-diagram text,.issue-diagram text{font-family:var(--hand);fill:var(--ink)}
+.diagram-heading{font-size:28px;font-weight:600}
+.diagram-label{font-size:23px}
+.diagram-small{font-size:20px}
+.provider-grid{margin-top:18px}
+.provider-card{padding:18px 22px}
+.provider-card h3{font-size:30px}
+.provider-card ul{margin:8px 0 0 24px;font-size:22px;line-height:1.3}
+.provider-note{margin-top:12px;font-size:20px;color:var(--mute)}
+.issue-grid{margin-top:32px}
+.issue-card{min-height:540px;display:flex;flex-direction:column;justify-content:space-between}
+.issue-card p{margin-top:8px}
+.issue-summary,.issue-action{font-size:22px!important}
+.issue-action{margin-top:8px!important}
+.issue-diagram{display:block;width:100%;height:250px;margin:12px auto 0}
+.cache-diagram{display:block;width:100%;height:auto;margin-top:24px}
+.cache-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}
+.cache-part{padding:18px 22px}
+.cache-part h3{font-size:30px}
+.cache-part p{font-size:22px}
+.platform-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:36px}
+.platform-card{padding:28px;border:2.5px solid var(--ink);border-radius:var(--wob);background:rgba(255,255,255,.3)}
+.platform-card h3{font-size:38px;margin-bottom:12px}
+.platform-card ul{margin-left:28px;font-size:26px;line-height:1.35}
+.platform-card li{margin:8px 0}
+.platform-caveat{margin-top:28px;padding:18px 24px;border:2.5px dashed var(--ink2);border-radius:var(--wob2);font-size:24px;background:rgba(246,224,143,.25)}
+.sources{font-size:15px;line-height:1.2;bottom:28px}
+.sources ul{margin-top:2px}
+.sources li{padding-left:0}
+.sources a{font-size:15px}
 </style>
 </head>
 <body>
 <div id="stage">
 
 <!-- Slide 1 -->
-<section class="slide light s1 active" data-notes="Khoảng 45 giây. Nối từ phần 1: đã tìm được file liên quan, giờ cần chọn cái gì đưa vào context. System prompt, rules, file, tool và kết quả đều dùng context. Nhấn mạnh không có tỷ lệ token chung và nhiều context không mặc định tốt hơn.">
+<section class="slide light slide-intro active" data-notes="Khoảng 30 giây. Giới thiệu hai bước liên quan: Context Assembly chọn và sắp xếp nội dung gửi cho model; Prompt Caching giúp tái sử dụng phần prefix ổn định giữa các request. Chúng bổ trợ nhau nhưng không phải cùng một việc.">
   <p class="eyebrow">CODING HARNESS · PHẦN 2</p>
-  <h1>Context Assembly</h1>
-  <p class="sub">Chọn ngữ cảnh cần thiết · giữ phần làm việc tập trung</p>
-  <div class="source-grid">
-    <div class="box"><h3>Context gồm những gì?</h3><p>Instructions, tool definitions, file, kết quả tool và lịch sử hội thoại.</p></div>
-    <div class="box"><h3>Ngân sách token</h3><p>Chia cho system/rules, repo map/file và lịch sử; dự trữ dung lượng cho output/tool calls.</p></div>
+  <h1 class="slide-title">Context Assembly - Prompt Caching</h1>
+  <p class="slide-subtitle">Đưa đúng thông tin vào model · tái sử dụng phần prompt ổn định</p>
+  <div class="intro-grid">
+    <div class="intro-card"><h3>01 · Context Assembly</h3><p>Là quy trình chọn và sắp xếp thông tin cần thiết cho mỗi request.</p></div>
+    <div class="intro-card"><h3>02 · Prompt Caching</h3><p>Là cơ chế dùng lại kết quả tính toán của phần prompt lặp lại.</p></div>
   </div>
-  <div class="takeaway">Ưu tiên bằng chứng liên quan; loại bỏ hoặc tóm tắt phần đã cũ. Thêm nhiều không tự động tốt hơn.</div>
+  <div class="takeaway">Assembly quyết định <b>đưa gì vào</b>; caching tối ưu <b>phần nào được tính lại</b>.</div>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — context limits and context rot</a></li>
-      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — files, rules, and tool output</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 2 -->
-<section class="slide light s2" data-notes="Khoảng 45 giây. Quy tắc dự án giúp agent biết cách làm việc, nhưng nên nạp theo phạm vi. Các harness có tên file và cơ chế khám phá khác nhau. Instructions định hướng chứ không bảo đảm tuân thủ; vẫn cần kiểm tra thay đổi và test.">
-  <p class="eyebrow">PROJECT MEMORY &amp; RULES</p>
-  <h2>Nạp đúng quy tắc, đúng phạm vi</h2>
-  <p class="lead">Dùng hướng dẫn gần với phần code đang làm việc.</p>
-  <div class="flow3">
-    <div class="card"><h3>Claude Code</h3><p><code>CLAUDE.md</code><br>Path-specific rules</p></div>
-    <div class="card"><h3>Codex</h3><p><code>AGENTS.md</code><br>Global → project → folder</p></div>
-    <div class="card"><h3>Copilot / VS Code</h3><p>Repo-wide và path-specific instructions</p></div>
+<section class="slide light slide-assembly">
+  <p class="eyebrow">01 · CONTEXT ASSEMBLY</p>
+  <h2>Những gì được lắp vào context?</h2>
+  <p class="slide-subtitle">Các thành phần dưới đây minh họa request; cách đóng gói chính xác tùy API và sản phẩm.</p>
+  <svg class="assembly-diagram" viewBox="0 0 1760 250" role="img" aria-labelledby="assemblyTitle assemblyDesc">
+    <title id="assemblyTitle">Minh họa các thành phần trong context window</title>
+    <desc id="assemblyDesc">Instructions và rules, tool definitions, yêu cầu và lịch sử, tài liệu và tool results, cùng output model sử dụng chung context window.</desc>
+    <rect x="14" y="12" width="1732" height="222" rx="24" fill="#efe8d8" stroke="#4a4a4a" stroke-width="3"/>
+    <text x="42" y="48" class="diagram-heading">CONTEXT WINDOW · WORKING MEMORY</text>
+    <rect x="42" y="72" width="306" height="126" rx="15" fill="#dfe6d2" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="195" y="119" text-anchor="middle" class="diagram-label"><tspan x="195">System / developer</tspan><tspan x="195" dy="30">instructions + rules</tspan></text>
+    <text x="363" y="146" class="diagram-heading">+</text>
+    <rect x="391" y="72" width="306" height="126" rx="15" fill="#cbd9b8" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="544" y="119" text-anchor="middle" class="diagram-label"><tspan x="544">Tool definitions</tspan><tspan x="544" dy="30">and schemas</tspan></text>
+    <text x="712" y="146" class="diagram-heading">+</text>
+    <rect x="740" y="72" width="306" height="126" rx="15" fill="#e6dcad" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="893" y="119" text-anchor="middle" class="diagram-label"><tspan x="893">Current request</tspan><tspan x="893" dy="30">+ conversation history</tspan></text>
+    <text x="1061" y="146" class="diagram-heading">+</text>
+    <rect x="1089" y="72" width="306" height="126" rx="15" fill="#f1c98c" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="1242" y="119" text-anchor="middle" class="diagram-label"><tspan x="1242">Files / documents</tspan><tspan x="1242" dy="30">+ tool results</tspan></text>
+    <text x="1410" y="146" class="diagram-heading">+</text>
+    <rect x="1438" y="72" width="278" height="126" rx="15" fill="#e3a85d" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="1577" y="119" text-anchor="middle" class="diagram-label"><tspan x="1577">Generated output</tspan><tspan x="1577" dy="30">also uses capacity</tspan></text>
+  </svg>
+  <div class="provider-grid">
+    <div class="provider-card"><h3>Claude API</h3><ul><li>`system` plus `messages` (user, assistant, tool results)</li><li>Tools, files/images and generated output also count</li></ul></div>
+    <div class="provider-card"><h3>OpenAI API · ChatGPT models</h3><ul><li>Instructions, input/history and tool definitions</li><li>Tool calls and their results join the next model step</li></ul></div>
   </div>
-  <div class="takeaway">Instructions hướng dẫn mô hình; tests và review mới kiểm chứng kết quả.</div>
+  <p class="provider-note">Token budget: allocate for instructions, relevant context and history; reserve room for the expected answer. There is no universal fixed split.</p>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://code.claude.com/docs/en/memory" target="_blank">How Claude remembers your project</a></li>
-      <li><a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">Custom instructions with AGENTS.md</a></li>
-      <li><a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Adding repository custom instructions for GitHub Copilot</a></li>
-      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/conversation-state" target="_blank">Conversation state</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank">Function calling</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 3 -->
-<section class="slide light s3" data-notes="Khoảng 45 giây. Prompt caching có thể tái sử dụng trạng thái tính toán của prefix khi request sau khớp. Đặt phần ổn định trước, phần động sau là nguyên tắc thiết kế, không phải luật cho mọi API. Cache giảm xử lý lặp, không làm context nhỏ đi; hãy đo cache hit theo nền tảng.">
-  <p class="eyebrow">PROMPT CACHING</p>
-  <h2>Giữ tiền tố ổn định để tái sử dụng</h2>
-  <p class="lead">Cache có thể dùng lại trạng thái tính toán của prompt prefix khớp.</p>
-  <div class="prompt-chain">
-    <div class="step">System &amp; tools</div><div class="arrow">→</div>
-    <div class="step">Rules &amp; repo context</div><div class="arrow">→</div>
-    <div class="step">History</div><div class="arrow">→</div>
-    <div class="step">Dynamic input</div>
+<section class="slide light slide-problems">
+  <p class="eyebrow">02 · CONTEXT ASSEMBLY RISKS</p>
+  <h2>Khi context lớn dần: hai vấn đề khác nhau</h2>
+  <div class="issue-grid">
+    <div class="issue-card">
+      <h3>Context Rot</h3>
+      <p class="issue-summary">Context dài hoặc nhiễu làm giảm khả năng dùng đúng thông tin.</p>
+      <svg class="issue-diagram" viewBox="0 0 760 250" role="img" aria-label="Minh họa tín hiệu liên quan bị chìm giữa nội dung cũ và nhiễu">
+        <rect x="20" y="25" width="720" height="190" rx="18" fill="#efe8d8" stroke="#4a4a4a" stroke-width="3"/>
+        <rect x="48" y="58" width="175" height="96" rx="12" fill="#dfe6d2" stroke="#3f6236" stroke-width="3"/>
+        <text x="135" y="100" text-anchor="middle" class="diagram-label"><tspan x="135">Relevant</tspan><tspan x="135" dy="28">signal</tspan></text>
+        <text x="263" y="118" class="diagram-heading">+</text>
+        <text x="504" y="62" text-anchor="middle" class="diagram-small">irrelevant history and repeated output</text>
+        <rect x="300" y="80" width="112" height="45" rx="10" fill="#e7d6ae" stroke="#8b7551" stroke-width="2"/>
+        <rect x="430" y="94" width="135" height="45" rx="10" fill="#e7d6ae" stroke="#8b7551" stroke-width="2"/>
+        <rect x="580" y="80" width="128" height="45" rx="10" fill="#e7d6ae" stroke="#8b7551" stroke-width="2"/>
+        <rect x="330" y="144" width="118" height="40" rx="10" fill="#e7d6ae" stroke="#8b7551" stroke-width="2"/>
+        <rect x="466" y="152" width="138" height="40" rx="10" fill="#e7d6ae" stroke="#8b7551" stroke-width="2"/>
+      </svg>
+      <p class="issue-action"><b>Vấn đề chất lượng:</b> lọc context và ưu tiên thông tin cần thiết.</p>
+    </div>
+    <div class="issue-card">
+      <h3>Context Overflow</h3>
+      <p class="issue-summary">Input và output dự kiến vượt giới hạn xử lý của model.</p>
+      <svg class="issue-diagram" viewBox="0 0 760 220" role="img" aria-label="Minh họa tổng input và output vượt quá giới hạn context window">
+        <text x="55" y="57" class="diagram-label">Input</text>
+        <rect x="155" y="28" width="410" height="44" rx="12" fill="#dfe6d2" stroke="#4a4a4a" stroke-width="2"/>
+        <rect x="565" y="28" width="136" height="44" rx="12" fill="#f3d9d3" stroke="#b3332b" stroke-width="2"/>
+        <text x="360" y="57" text-anchor="middle" class="diagram-small">messages + tools + files</text>
+        <text x="630" y="57" text-anchor="middle" class="diagram-small">overflow</text>
+        <line x1="565" y1="15" x2="565" y2="100" stroke="#b3332b" stroke-width="5" stroke-dasharray="8 7"/>
+        <text x="55" y="127" class="diagram-label">Output</text>
+        <rect x="155" y="98" width="340" height="44" rx="12" fill="#e6dcad" stroke="#4a4a4a" stroke-width="2"/>
+        <text x="325" y="127" text-anchor="middle" class="diagram-small">reserved generation space</text>
+        <text x="55" y="190" class="diagram-small">Input + output budget</text>
+        <line x1="270" y1="181" x2="565" y2="181" stroke="#4a4a4a" stroke-width="4"/>
+        <polygon points="565,181 546,170 546,192" fill="#4a4a4a"/>
+        <text x="585" y="190" class="diagram-small">model limit</text>
+      </svg>
+      <p class="issue-action"><b>Vấn đề dung lượng:</b> giảm input, chừa chỗ cho output.</p>
+    </div>
   </div>
-  <div class="two-col">
-    <div class="box"><h3>Prefix khớp</h3><p>Có thể tái sử dụng tính toán, giảm chi phí hoặc độ trễ.</p></div>
-    <div class="box"><h3>Prefix đổi</h3><p>Phần sau điểm khác biệt có thể không được cache reuse.</p></div>
-  </div>
-  <div class="takeaway">Caching không thay thế việc chọn lọc context.</div>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — matching prefixes</a></li>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching — automatic and explicit breakpoints</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — context rot and capacity limits</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — context accumulation</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 4 -->
-<section class="slide light s4" data-notes="Khoảng 45 giây. Khi phiên dài, cắt output không cần thiết, compact lịch sử cũ hoặc giao việc đọc log/search lớn cho sub-agent. Giữ mục tiêu, quyết định, ràng buộc và bước tiếp theo. Chốt ba câu hỏi: nạp gì, phần nào tái sử dụng, cần dọn gì?">
-  <p class="eyebrow">LONG SESSIONS · COMPACT &amp; ISOLATE</p>
-  <h2>Giữ context chính gọn và hữu ích</h2>
-  <div class="two-col">
-    <div class="box"><h3>Compaction</h3><p>Tóm tắt các lượt cũ; giữ mục tiêu, quyết định và trạng thái hiện tại.</p></div>
-    <div class="box"><h3>Sub-agent</h3><p>Tách tìm kiếm/log dài; trả kết luận ngắn có bằng chứng.</p></div>
+<section class="slide light slide-cache">
+  <p class="eyebrow">03 · PROMPT CACHING</p>
+  <h2>Vì sao cache prompt?</h2>
+  <p class="slide-subtitle">Các request lặp lại thường mang theo cùng instructions, tools và tài liệu nền. Cache giữ KV state của prefix đủ điều kiện để tránh tính toán lại phần chung.</p>
+  <svg class="cache-diagram" viewBox="0 0 1760 360" role="img" aria-labelledby="cacheTitle cacheDesc">
+    <title id="cacheTitle">Ví dụ hai request tái sử dụng prefix đã cache</title>
+    <desc id="cacheDesc">Request đầu tính toán và ghi cache cho prefix ổn định. Request tiếp theo khớp prefix, đọc lại KV cache rồi xử lý phần câu hỏi mới.</desc>
+    <text x="24" y="103" class="diagram-label">Request 1</text>
+    <rect x="190" y="48" width="670" height="100" rx="18" fill="#dfe6d2" stroke="#3f6236" stroke-width="3"/>
+    <text x="525" y="91" text-anchor="middle" class="diagram-label"><tspan x="525">Stable prefix</tspan><tspan x="525" dy="30">system · tools · shared context</tspan></text>
+    <line x1="886" y1="38" x2="886" y2="158" stroke="#c97a2b" stroke-width="5" stroke-dasharray="9 7"/>
+    <text x="886" y="30" text-anchor="middle" class="diagram-small">breakpoint</text>
+    <rect x="914" y="48" width="330" height="100" rx="18" fill="#f6e08f" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="1079" y="105" text-anchor="middle" class="diagram-label">Question A</text>
+    <text x="1275" y="107" class="diagram-heading">→</text>
+    <rect x="1324" y="48" width="390" height="100" rx="18" fill="#efe8d8" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="1519" y="91" text-anchor="middle" class="diagram-label"><tspan x="1519">Compute prefix</tspan><tspan x="1519" dy="30">and write KV cache</tspan></text>
+    <text x="24" y="267" class="diagram-label">Request 2</text>
+    <rect x="190" y="212" width="670" height="100" rx="18" fill="#dfe6d2" stroke="#3f6236" stroke-width="3"/>
+    <text x="525" y="255" text-anchor="middle" class="diagram-label"><tspan x="525">Same stable prefix</tspan><tspan x="525" dy="30">must match the eligible prefix</tspan></text>
+    <line x1="886" y1="202" x2="886" y2="322" stroke="#c97a2b" stroke-width="5" stroke-dasharray="9 7"/>
+    <text x="886" y="194" text-anchor="middle" class="diagram-small">breakpoint</text>
+    <rect x="914" y="212" width="330" height="100" rx="18" fill="#f6e08f" stroke="#4a4a4a" stroke-width="2"/>
+    <text x="1079" y="269" text-anchor="middle" class="diagram-label">Question B</text>
+    <text x="1275" y="271" class="diagram-heading">→</text>
+    <rect x="1324" y="212" width="390" height="100" rx="18" fill="#cbd9b8" stroke="#3f6236" stroke-width="2"/>
+    <text x="1519" y="255" text-anchor="middle" class="diagram-label"><tspan x="1519">Reuse prefix KV</tspan><tspan x="1519" dy="30">process new suffix</tspan></text>
+  </svg>
+  <div class="cache-parts">
+    <div class="cache-part"><h3>Prefix</h3><p>Unchanged beginning of the rendered prompt.</p></div>
+    <div class="cache-part"><h3>Cache state</h3><p>Reusable KV tensors, subject to eligibility and provider rules.</p></div>
+    <div class="cache-part"><h3>Breakpoint + suffix</h3><p>Defines what can be reused; new input still needs processing.</p></div>
   </div>
-  <div class="takeaway">Nạp gì? Tái sử dụng gì? Cần dọn gì?</div>
-  <p class="lead">Instructions định hướng — tests và code review vẫn cần thiết.</p>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview</a></li>
-      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — /compact</a></li>
-      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — prefix reuse and cache breakpoints</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching — how cached prefixes work</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Slide 5 -->
+<section class="slide light slide-platforms">
+  <p class="eyebrow">04 · IN PRACTICE</p>
+  <h2>Claude và OpenAI: cache theo cách nào?</h2>
+  <div class="platform-grid">
+    <div class="platform-card">
+      <h3>Claude API</h3>
+      <ul>
+        <li>Automatic caching qua <code>cache_control</code>, hoặc breakpoint tường minh trên block.</li>
+        <li>Đặt breakpoint sau phần dài, ổn định và được dùng lại.</li>
+        <li>Usage phân biệt cache creation và cache read tokens.</li>
+      </ul>
+    </div>
+    <div class="platform-card">
+      <h3>OpenAI API · ChatGPT models</h3>
+      <ul>
+        <li>Prompt caching bật tự động trên các model được hỗ trợ.</li>
+        <li>Toàn bộ rendered prefix đủ điều kiện phải khớp; tool/schema và thứ tự cũng ảnh hưởng.</li>
+        <li>Kiểm tra cache reads qua <code>usage.input_tokens_details.cached_tokens</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="platform-caveat">Tài liệu API mô tả hành vi ở API; giao diện ChatGPT có thể tự quản lý prompt. Caching giúp giảm tính toán/chi phí lặp, không giảm số token context đang chiếm.</div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Anthropic: Prompt caching</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">OpenAI: Prompt caching</a></li>
     </ul>
   </div>
 </section>
