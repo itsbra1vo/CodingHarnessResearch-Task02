@@ -25,6 +25,7 @@ Tài liệu trình bày các hướng tiếp cận, chiến lược và ví dụ
 | Đường dẫn | Nội dung |
 | --- | --- |
 | [`docs/task.md`](docs/task.md) | Khung nghiên cứu đầy đủ: bài toán, các hướng tiếp cận và tài liệu nên đọc cho cả ba chủ đề. |
+| [`docs/document.md`](docs/document.md) | Tài liệu nền phần 2, giải thích khái niệm theo trình tự học và có câu hỏi gợi ý cho Q&A. |
 | [`presentation/Phan-2-Context-Assembly-Prompt-Caching.html`](presentation/Phan-2-Context-Assembly-Prompt-Caching.html) | Slide thuyết trình phần 2 về context assembly, project rules, prompt caching và quản lý session dài. |
 | [`speaking/part-02.md`](speaking/part-02.md) | Lời thoại cho người thuyết trình theo từng slide phần 2. |
 | [`speaking/reference-part-02.md`](speaking/reference-part-02.md) | Lời thoại phần 2 kèm danh sách liên kết tài liệu tham khảo dưới mỗi slide. |
@@ -33,7 +34,8 @@ Tài liệu trình bày các hướng tiếp cận, chiến lược và ví dụ
 
 1. Đọc README này để nắm mục tiêu và cấu trúc.
 2. Đọc [`docs/task.md`](docs/task.md) để hiểu toàn bộ phạm vi nghiên cứu và các câu hỏi cần giải quyết.
-3. Mở slide HTML để theo dõi nội dung trực quan của phần 2.
-4. Dùng [`speaking/part-02.md`](speaking/part-02.md) làm lời thuyết trình; tra cứu nguồn theo từng slide trong [`speaking/reference-part-02.md`](speaking/reference-part-02.md).
+3. Đọc [`docs/document.md`](docs/document.md) để nắm kiến thức nền và chuẩn bị Q&A cho phần 2.
+4. Mở slide HTML để theo dõi nội dung trực quan của phần 2.
+5. Dùng [`speaking/part-02.md`](speaking/part-02.md) làm lời thuyết trình; tra cứu nguồn theo từng slide trong [`speaking/reference-part-02.md`](speaking/reference-part-02.md).
 
 **Lưu ý về phạm vi hiện tại:** tài liệu khung bao quát cả ba chủ đề; slide và tài liệu thuyết trình hiện có trong repo tập trung vào phần 2.
