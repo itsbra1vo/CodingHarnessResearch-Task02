@@ -91,8 +91,9 @@ Nếu chèn dữ liệu động vào đầu prompt:
 
 ### Tài liệu nên đọc
 
-- Tài liệu Prompt Caching của Anthropic và OpenAI
-- Cách quản lý prompt assembly trong `src/core/context/` của Cline
+- [Tài liệu Prompt Caching của Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)
+- [Tài liệu Prompt Caching của OpenAI](https://platform.openai.com/docs/guides/prompt-caching)
+- [Cách quản lý prompt assembly trong `apps/vscode/src/core/context/` của Cline](https://github.com/cline/cline/tree/main/apps/vscode/src/core/context)
 
 ---
 
