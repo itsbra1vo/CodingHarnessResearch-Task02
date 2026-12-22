@@ -235,8 +235,10 @@ td.muted{color:var(--mute)}
 .s4 .close span{color:var(--ink2)}
 #ui{color:#b6ad9a;font-family:var(--mono)}
 #notes{font-family:var(--hand)}
-.sources{position:absolute;left:80px;right:80px;bottom:24px;font-family:var(--mono);font-size:15px;line-height:1.35;color:var(--mute)}
-.sources a{color:var(--green);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.sources{position:absolute;left:80px;right:80px;bottom:52px;font-family:var(--mono);font-size:17px;line-height:1.4;color:var(--mute)}
+.sources ul{list-style:disc;margin:3px 0 0 22px;padding:0}
+.sources li{padding-left:2px}
+.sources a{display:inline-block;width:max-content;max-width:100%;color:var(--green);white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
 .sources a:hover{text-decoration-style:solid}
 .flow3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:36px}
 .flow3 .card{padding:28px}
@@ -266,7 +268,13 @@ td.muted{color:var(--mute)}
     <div class="card"><p class="num">03</p><h3>Tái sử dụng tiền tố</h3><p>Đặt phần ít thay đổi trước phần hay thay đổi.</p><p class="goal">Prompt Caching</p></div>
   </div>
   <div class="takeaway">Context là working memory — thêm nhiều ngữ cảnh không tự động làm câu trả lời tốt hơn.</div>
-  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context window</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — context limits, token usage, and context rot</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — files, rules, and tool output</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — reusing matching prompt prefixes</a></li>
+    </ul>
+  </div>
 </section>
 
 <!-- Slide 2 -->
@@ -285,7 +293,12 @@ td.muted{color:var(--mute)}
     <div class="box"><h3>Dữ liệu tích luỹ</h3><p>File đọc, kết quả terminal, lịch sử hội thoại đều cộng dần vào request tiếp theo.</p><span class="metric">Càng dài → context rot</span></div>
     <div class="box"><h3>Nguyên tắc áp dụng</h3><p>Đặt ngữ cảnh cần thiết; loại bỏ hoặc tóm tắt phần chỉ phục vụ bước đã qua.</p><span class="metric">Curate, không chỉ add</span></div>
   </div>
-  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context breakdown</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — system prompts, tools, messages, and outputs</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — how context grows across a session</a></li>
+    </ul>
+  </div>
 </section>
 
 <!-- Slide 3 -->
@@ -299,7 +312,14 @@ td.muted{color:var(--mute)}
     <div class="box"><h3>GitHub Copilot</h3><p>Repo-wide: <code>.github/copilot-instructions.md</code>.</p><p>Path-specific: <code>.github/instructions/*.instructions.md</code>.</p></div>
     <div class="box"><h3>VS Code</h3><p>Chỉ nạp instruction tương ứng harness; hỗ trợ <code>AGENTS.md</code>, <code>CLAUDE.md</code> và các file instruction theo workspace.</p></div>
   </div>
-  <div class="sources">Nguồn: <a href="https://code.claude.com/docs/en/memory" target="_blank">Project memory</a> · <a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">AGENTS.md</a> · <a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Repository instructions</a> · <a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Custom instructions</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://code.claude.com/docs/en/memory" target="_blank">How Claude remembers your project — CLAUDE.md and path-specific rules</a></li>
+      <li><a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">Custom instructions with AGENTS.md — global and project scopes</a></li>
+      <li><a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Adding repository custom instructions for GitHub Copilot — repo-wide, path-specific, and agent instructions</a></li>
+      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code — harness-specific instructions</a></li>
+    </ul>
+  </div>
 </section>
 
 <!-- Slide 4 -->
@@ -318,7 +338,12 @@ td.muted{color:var(--mute)}
     <div class="box"><h3>Cache hit</h3><p>Toàn bộ tiền tố không đổi<br>→ tái sử dụng KV state, có thể giảm input cost và latency.</p></div>
     <div class="box"><h3>Cache miss</h3><p>Chỉ cần một phần ở tiền tố thay đổi<br>→ phần phía sau có thể không khớp cache nữa.</p></div>
   </div>
-  <div class="sources">Nguồn: <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — matching prefixes and KV states</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching — automatic caching and explicit cache breakpoints</a></li>
+    </ul>
+  </div>
 </section>
 
 <!-- Slide 5 -->
@@ -330,7 +355,13 @@ td.muted{color:var(--mute)}
     <div class="box"><h3>2 · Sub-agent Isolation</h3><p>Tách tác vụ tìm kiếm/log ra context riêng; agent chính chỉ nhận summary ngắn.</p><p><b class="g">Giữ bớt output lớn khỏi conversation chính.</b></p></div>
   </div>
   <div class="takeaway">Mục tiêu không phải “giữ mọi thứ” — mà giữ quyết định, trạng thái và ràng buộc cần cho bước tiếp theo.</div>
-  <div class="sources">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank">Context window</a> · <a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Subagents</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview — summaries and recent turns</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — /compact and session context</a></li>
+      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents — isolated context and summaries</a></li>
+    </ul>
+  </div>
 </section>
 
 <!-- Slide 6 -->
@@ -343,7 +374,15 @@ td.muted{color:var(--mute)}
     <div class="card"><p class="num">03</p><h3>Dọn gì?</h3><p>Compaction hoặc sub-agent giữ context chính sạch nhưng không mất quyết định quan trọng?</p></div>
   </div>
   <div class="takeaway">Cuối cùng: <b>instructions guide the model</b> — tests và code review vẫn là lớp kiểm chứng bắt buộc.</div>
-  <div class="sources">Nguồn tổng hợp: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction</a> · <a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Subagents</a> · <a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Custom instructions</a></div>
+  <div class="sources">Sources:
+    <ul>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — working memory and context curation</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — prefix matching and reuse benefits</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview — managing long conversations</a></li>
+      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents — isolating large tasks</a></li>
+      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code — guidance still needs testing</a></li>
+    </ul>
+  </div>
 </section>
 
 </div>
