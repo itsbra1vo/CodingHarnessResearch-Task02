@@ -258,129 +258,83 @@ td.muted{color:var(--mute)}
 <div id="stage">
 
 <!-- Slide 1 -->
-<section class="slide light s1 active" data-notes="Khoảng 90 giây. Nối từ phần 1: retrieval đã chọn 5–10 file. Vấn đề tiếp theo là mỗi phần trong request đều tiêu token. Trích dẫn chứng cớ: Anthropic định nghĩa context window và cảnh báo context rot; Claude Code minh hoạ file read, rule và tool output đều cộng vào context.">
+<section class="slide light s1 active" data-notes="Khoảng 45 giây. Nối từ phần 1: đã tìm được file liên quan, giờ cần chọn cái gì đưa vào context. System prompt, rules, file, tool và kết quả đều dùng context. Nhấn mạnh không có tỷ lệ token chung và nhiều context không mặc định tốt hơn.">
   <p class="eyebrow">CODING HARNESS · PHẦN 2</p>
-  <h1>Context Assembly &amp; Caching</h1>
-  <p class="sub">Lắp ngữ cảnh đúng · giữ context sạch · tái sử dụng tiền tố</p>
-  <div class="flow3">
-    <div class="card"><p class="num">01</p><h3>Phân bổ context</h3><p>Ưu tiên thông tin cần cho tác vụ hiện tại.</p><p class="goal">Token Budgeting</p></div>
-    <div class="card"><p class="num">02</p><h3>Quy ước dự án</h3><p>Nạp hướng dẫn phù hợp phạm vi làm việc.</p><p class="goal">Project Rules</p></div>
-    <div class="card"><p class="num">03</p><h3>Tái sử dụng tiền tố</h3><p>Đặt phần ít thay đổi trước phần hay thay đổi.</p><p class="goal">Prompt Caching</p></div>
+  <h1>Context Assembly</h1>
+  <p class="sub">Chọn ngữ cảnh cần thiết · giữ phần làm việc tập trung</p>
+  <div class="source-grid">
+    <div class="box"><h3>Context gồm những gì?</h3><p>Instructions, tool definitions, file, kết quả tool và lịch sử hội thoại.</p></div>
+    <div class="box"><h3>Ngân sách token</h3><p>Chia cho system/rules, repo map/file và lịch sử; dự trữ dung lượng cho output/tool calls.</p></div>
   </div>
-  <div class="takeaway">Context là working memory — thêm nhiều ngữ cảnh không tự động làm câu trả lời tốt hơn.</div>
+  <div class="takeaway">Ưu tiên bằng chứng liên quan; loại bỏ hoặc tóm tắt phần đã cũ. Thêm nhiều không tự động tốt hơn.</div>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — context limits, token usage, and context rot</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — context limits and context rot</a></li>
       <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — files, rules, and tool output</a></li>
-      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — reusing matching prompt prefixes</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 2 -->
-<section class="slide light s2" data-notes="Khoảng 90 giây. Giải thích mọi thành phần trong request đều tính context: system prompt, message history, tool result và tool definition. Không đưa tỷ lệ cố định vì tài liệu không quy định tỷ lệ chung. Lưu ý Claude Code cho ví dụ minh hoạ, không phải ngân sách bắt buộc.">
-  <p class="eyebrow">TRỤ CỘT 1 · TOKEN BUDGETING</p>
-  <h2>Những gì đang chiếm context</h2>
-  <p class="lead">Mỗi thành phần đều là working memory — có cả input lẫn output.</p>
-  <div class="prompt-chain">
-    <div class="step">System prompt</div><div class="arrow">→</div>
-    <div class="step">Tool definitions</div><div class="arrow">→</div>
-    <div class="step">Rules / files</div><div class="arrow">→</div>
-    <div class="step">Tool results</div><div class="arrow">→</div>
-    <div class="step">Conversation</div>
+<section class="slide light s2" data-notes="Khoảng 45 giây. Quy tắc dự án giúp agent biết cách làm việc, nhưng nên nạp theo phạm vi. Các harness có tên file và cơ chế khám phá khác nhau. Instructions định hướng chứ không bảo đảm tuân thủ; vẫn cần kiểm tra thay đổi và test.">
+  <p class="eyebrow">PROJECT MEMORY &amp; RULES</p>
+  <h2>Nạp đúng quy tắc, đúng phạm vi</h2>
+  <p class="lead">Dùng hướng dẫn gần với phần code đang làm việc.</p>
+  <div class="flow3">
+    <div class="card"><h3>Claude Code</h3><p><code>CLAUDE.md</code><br>Path-specific rules</p></div>
+    <div class="card"><h3>Codex</h3><p><code>AGENTS.md</code><br>Global → project → folder</p></div>
+    <div class="card"><h3>Copilot / VS Code</h3><p>Repo-wide và path-specific instructions</p></div>
   </div>
-  <div class="source-grid">
-    <div class="box"><h3>Dữ liệu tích luỹ</h3><p>File đọc, kết quả terminal, lịch sử hội thoại đều cộng dần vào request tiếp theo.</p><span class="metric">Càng dài → context rot</span></div>
-    <div class="box"><h3>Nguyên tắc áp dụng</h3><p>Đặt ngữ cảnh cần thiết; loại bỏ hoặc tóm tắt phần chỉ phục vụ bước đã qua.</p><span class="metric">Curate, không chỉ add</span></div>
-  </div>
+  <div class="takeaway">Instructions hướng dẫn mô hình; tests và review mới kiểm chứng kết quả.</div>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — system prompts, tools, messages, and outputs</a></li>
-      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — how context grows across a session</a></li>
+      <li><a href="https://code.claude.com/docs/en/memory" target="_blank">How Claude remembers your project</a></li>
+      <li><a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">Custom instructions with AGENTS.md</a></li>
+      <li><a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Adding repository custom instructions for GitHub Copilot</a></li>
+      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 3 -->
-<section class="slide light s3" data-notes="Khoảng 90 giây. Đây là project memory, không đưa tên harness chưa có tài liệu chính thức. Claude Code và Codex đều có cơ chế nạp instruction theo phạm vi. VS Code Copilot tài liệu cho biết có AGENTS.md, .github instructions và path-specific instructions.">
-  <p class="eyebrow">TRỤ CỘT 2 · PROJECT MEMORY &amp; RULES</p>
-  <h2>Quy ước theo phạm vi, không tải tất cả</h2>
-  <p class="lead">Rule càng gần code nó áp dụng càng cụ thể.</p>
-  <div class="source-grid">
-    <div class="box"><h3>Claude Code</h3><p><code>CLAUDE.md</code> nạp theo scope; <code>.claude/rules/*.md</code> hỗ trợ path-specific rules.</p><p><code>AGENTS.md</code> có thể thay thế CLAUDE.md.</p></div>
-    <div class="box"><h3>Codex</h3><p>Khởi tạo chuỗi <code>AGENTS.md</code> từ global đến thư mục làm việc; nested guidance được nối theo thứ tự từ root.</p></div>
-    <div class="box"><h3>GitHub Copilot</h3><p>Repo-wide: <code>.github/copilot-instructions.md</code>.</p><p>Path-specific: <code>.github/instructions/*.instructions.md</code>.</p></div>
-    <div class="box"><h3>VS Code</h3><p>Chỉ nạp instruction tương ứng harness; hỗ trợ <code>AGENTS.md</code>, <code>CLAUDE.md</code> và các file instruction theo workspace.</p></div>
+<section class="slide light s3" data-notes="Khoảng 45 giây. Prompt caching có thể tái sử dụng trạng thái tính toán của prefix khi request sau khớp. Đặt phần ổn định trước, phần động sau là nguyên tắc thiết kế, không phải luật cho mọi API. Cache giảm xử lý lặp, không làm context nhỏ đi; hãy đo cache hit theo nền tảng.">
+  <p class="eyebrow">PROMPT CACHING</p>
+  <h2>Giữ tiền tố ổn định để tái sử dụng</h2>
+  <p class="lead">Cache có thể dùng lại trạng thái tính toán của prompt prefix khớp.</p>
+  <div class="prompt-chain">
+    <div class="step">System &amp; tools</div><div class="arrow">→</div>
+    <div class="step">Rules &amp; repo context</div><div class="arrow">→</div>
+    <div class="step">History</div><div class="arrow">→</div>
+    <div class="step">Dynamic input</div>
   </div>
+  <div class="two-col">
+    <div class="box"><h3>Prefix khớp</h3><p>Có thể tái sử dụng tính toán, giảm chi phí hoặc độ trễ.</p></div>
+    <div class="box"><h3>Prefix đổi</h3><p>Phần sau điểm khác biệt có thể không được cache reuse.</p></div>
+  </div>
+  <div class="takeaway">Caching không thay thế việc chọn lọc context.</div>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://code.claude.com/docs/en/memory" target="_blank">How Claude remembers your project — CLAUDE.md and path-specific rules</a></li>
-      <li><a href="https://developers.openai.com/codex/guides/agents-md" target="_blank">Custom instructions with AGENTS.md — global and project scopes</a></li>
-      <li><a href="https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot" target="_blank">Adding repository custom instructions for GitHub Copilot — repo-wide, path-specific, and agent instructions</a></li>
-      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code — harness-specific instructions</a></li>
+      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — matching prefixes</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching — automatic and explicit breakpoints</a></li>
     </ul>
   </div>
 </section>
 
 <!-- Slide 4 -->
-<section class="slide light s4" data-notes="Khoảng 2 phút. Prompt cache tái sử dụng KV state cho tiền tố. OpenAI nói cache reuse chỉ xảy ra khi toàn bộ rendered prefix giống nhau. Anthropic có explicit cache breakpoints hoặc automatic caching; không tuyên bố mọi harness. Đưa ví dụ thứ tự, nhưng gọi là nguyên tắc triển khai.">
-  <p class="eyebrow">TRỤ CỘT 3 · PROMPT CACHING</p>
-  <h2>Giữ tiền tố ổn định để cache hit</h2>
-  <p class="lead">Cache lưu trạng thái trung gian của prompt prefix — không lưu token riêng lẻ.</p>
-  <div class="prompt-chain">
-    <div class="step">System prompt</div><div class="arrow">→</div>
-    <div class="step">Tools</div><div class="arrow">→</div>
-    <div class="step">Rules / repo context</div><div class="arrow">→</div>
-    <div class="step">History</div><div class="arrow">→</div>
-    <div class="step">Dynamic input</div>
-  </div>
+<section class="slide light s4" data-notes="Khoảng 45 giây. Khi phiên dài, cắt output không cần thiết, compact lịch sử cũ hoặc giao việc đọc log/search lớn cho sub-agent. Giữ mục tiêu, quyết định, ràng buộc và bước tiếp theo. Chốt ba câu hỏi: nạp gì, phần nào tái sử dụng, cần dọn gì?">
+  <p class="eyebrow">LONG SESSIONS · COMPACT &amp; ISOLATE</p>
+  <h2>Giữ context chính gọn và hữu ích</h2>
   <div class="two-col">
-    <div class="box"><h3>Cache hit</h3><p>Toàn bộ tiền tố không đổi<br>→ tái sử dụng KV state, có thể giảm input cost và latency.</p></div>
-    <div class="box"><h3>Cache miss</h3><p>Chỉ cần một phần ở tiền tố thay đổi<br>→ phần phía sau có thể không khớp cache nữa.</p></div>
+    <div class="box"><h3>Compaction</h3><p>Tóm tắt các lượt cũ; giữ mục tiêu, quyết định và trạng thái hiện tại.</p></div>
+    <div class="box"><h3>Sub-agent</h3><p>Tách tìm kiếm/log dài; trả kết luận ngắn có bằng chứng.</p></div>
   </div>
+  <div class="takeaway">Nạp gì? Tái sử dụng gì? Cần dọn gì?</div>
+  <p class="lead">Instructions định hướng — tests và code review vẫn cần thiết.</p>
   <div class="sources">Sources:
     <ul>
-      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — matching prefixes and KV states</a></li>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank">Prompt caching — automatic caching and explicit cache breakpoints</a></li>
-    </ul>
-  </div>
-</section>
-
-<!-- Slide 5 -->
-<section class="slide light s5" data-notes="Khoảng 90 giây. Không đưa 70-80% thành con số bắt buộc. Tài liệu Anthropic nói compaction là chiến lược chủ lực khi context lớn. Compaction có thể tóm tắt lịch sử cũ và giữ lượt gần đây theo cấu hình. Claude Code minh hoạ /compact và subagent.">
-  <p class="eyebrow">QUẢN LÝ ĐỘNG · COMPACT &amp; ISOLATE</p>
-  <h2>Khi session dài, thay đổi cách giữ context</h2>
-  <div class="two-col">
-    <div class="box"><h3>1 · Compaction</h3><p>Thay các turns cũ bằng bản tóm tắt khi cuộc hội thoại dài; có thể giữ recent turns nguyên văn.</p><p><b class="g">Claude Code:</b> <code>/compact</code> tạo structured summary.</p></div>
-    <div class="box"><h3>2 · Sub-agent Isolation</h3><p>Tách tác vụ tìm kiếm/log ra context riêng; agent chính chỉ nhận summary ngắn.</p><p><b class="g">Giữ bớt output lớn khỏi conversation chính.</b></p></div>
-  </div>
-  <div class="takeaway">Mục tiêu không phải “giữ mọi thứ” — mà giữ quyết định, trạng thái và ràng buộc cần cho bước tiếp theo.</div>
-  <div class="sources">Sources:
-    <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview — summaries and recent turns</a></li>
-      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — /compact and session context</a></li>
-      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents — isolated context and summaries</a></li>
-    </ul>
-  </div>
-</section>
-
-<!-- Slide 6 -->
-<section class="slide light s6" data-notes="Khoảng 60 giây. Chốt bằng ba câu hỏi có thể kiểm chứng. Nhắc audience rằng instructions guide the model and do not guarantee compliance. Tests và review vẫn cần. Không đưa phần source chưa dẫn chứng.">
-  <p class="eyebrow">3 CÂU HỎI ĐỂ ĐÁNH GIÁ HARNESS</p>
-  <h2>Assembly không chỉ là nối chuỗi text</h2>
-  <div class="flow3">
-    <div class="card"><p class="num">01</p><h3>Nạp gì?</h3><p>System, rules, tool definitions, history và file nào đang chiếm context?</p></div>
-    <div class="card"><p class="num">02</p><h3>Tái sử dụng gì?</h3><p>Đâu là tiền tố ổn định; phần nào biến đổi có thể làm cache miss?</p></div>
-    <div class="card"><p class="num">03</p><h3>Dọn gì?</h3><p>Compaction hoặc sub-agent giữ context chính sạch nhưng không mất quyết định quan trọng?</p></div>
-  </div>
-  <div class="takeaway">Cuối cùng: <b>instructions guide the model</b> — tests và code review vẫn là lớp kiểm chứng bắt buộc.</div>
-  <div class="sources">Sources:
-    <ul>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">Context windows — working memory and context curation</a></li>
-      <li><a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank">Prompt caching — prefix matching and reuse benefits</a></li>
-      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview — managing long conversations</a></li>
-      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents — isolating large tasks</a></li>
-      <li><a href="https://code.visualstudio.com/docs/agent-customization/custom-instructions" target="_blank">Use custom instructions in VS Code — guidance still needs testing</a></li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" target="_blank">Compaction overview</a></li>
+      <li><a href="https://code.claude.com/docs/en/context-window" target="_blank">Explore the context window — /compact</a></li>
+      <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank">Create custom subagents</a></li>
     </ul>
   </div>
 </section>
