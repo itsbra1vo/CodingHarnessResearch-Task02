@@ -212,8 +212,8 @@ body.presenter #pv{display:grid} body.presenter #stage,body.presenter #bar,body.
   <div class="row mid" style="justify-content:space-between;gap:24px">
     <div class="grow">
       <div class="tag green" style="font-size:21px">CODING HARNESS RESEARCH · TASK 02</div>
-      <h1 style="font-family:var(--title);font-size:62px;line-height:1.06;margin-top:12px;text-transform:uppercase">
-        Thiết kế <span class="g">Coding Harness</span> cho <span class="b">Agent</span>
+      <h1 style="font-family:var(--title);font-size:48px;line-height:1.06;margin-top:12px;text-transform:uppercase">
+        <span class="g">Context Management</span> &amp; Repo Indexing<br>trong <span class="b">Coding Harness</span>
       </h1>
       <svg class="brush" style="margin:6px 0 0;width:62%"><use href="#brush"/></svg>
     </div>
@@ -1460,13 +1460,9 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     </div>
   </div>
 
-  <div class="box dash mt frag" data-f="2" style="padding:14px 20px;background:#fffdf7">
-    <b class="g" style="font-size:23px">💡 3 nguyên tắc mang về khi thiết kế Coding Harness:</b>
-    <div class="grid3 mt" style="gap:16px;font-size:20px">
-      <div class="box red" style="padding:10px 14px"><b class="r">1. Window lớn ≠ hết Rot</b><br>Chất lượng phụ thuộc cách <i>lọc</i> (P1), <i>xếp</i> (P2) và <i>dọn</i> (P3).</div>
-      <div class="box blue alt" style="padding:10px 14px"><b class="b">2. Giảm trước, Cache sau</b><br>Cắt nhiễu trước khi đưa vào prompt rồi mới khóa prefix để hưởng cache hit.</div>
-      <div class="box orange" style="padding:10px 14px"><b class="o">3. Kiến trúc kết hợp</b><br>Harness mạnh phối hợp Hybrid Search + Scoped Rules + Compaction &amp; Subagents.</div>
-    </div>
+  <div class="chot big frag center" data-f="2" style="margin-top:24px;padding:24px 28px;font-size:34px;line-height:1.25">
+    <div style="font-size:24px;margin-bottom:12px"><b>Thông điệp chốt</b></div>
+    <b>Tìm đúng code</b> → <b>Lắp context &amp; cache chuẩn</b> → <b>Giữ context gọn suốt phiên làm việc</b>
   </div>
 
   <div class="box green row mid jc mt frag" data-f="3" style="gap:24px;padding:12px 26px;margin-bottom:14px">
@@ -1481,9 +1477,6 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     <div style="font-size:23px">Cảm ơn đã lắng nghe! Bạn đang gặp bài toán gì khi thiết kế hoặc dùng coding agent?</div>
   </div>
 
-  <div class="chot big frag" data-f="3" style="font-size:25.5px">
-    <b>Thông điệp chốt:</b> Tìm đúng code (<b>P1</b>) → Lắp context &amp; cache chuẩn (<b>P2</b>) → Giữ context gọn suốt phiên làm việc (<b>P3</b>).
-  </div>
 <aside class="notes">Tổng kết toàn bài (~45 giây)
 Nhìn lại toàn bộ bức tranh: hiệu quả của một coding harness phụ thuộc vào cả 3 bước chứ không chỉ nằm ở độ lớn context window.
 1) Phần 1 giúp thu hẹp codebase hàng nghìn file xuống đúng 5–10 file liên quan.
