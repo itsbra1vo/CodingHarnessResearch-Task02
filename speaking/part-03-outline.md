@@ -100,9 +100,9 @@ Giải pháp thứ tư là subagent context isolation. Agent chính có thể gi
 | Kỹ thuật | Claude Code | Codex | Gemini CLI |
 | --- | --- | --- | --- |
 | Pruning | Preview output lớn | Giới hạn token từng tool output | Output truncation và experimental masking |
-| Compaction | Text summary / `/compact` + focus | Native encrypted item + message giữ lại | Rolling summary / `/compress` + lượt gần đây |
+| Compaction | Text summary / `/compact` + focus | Native encrypted item + message giữ lại | Rolling summary (~70% cũ), giữ ~30% gần đây + LLM verification |
 | Offloading và memory | File log, Auto Memory | Markdown notes, Memories (opt-in) | File output, Markdown memory |
-| Subagent isolation | Context riêng | Agent thread riêng | Context riêng |
+| Subagent isolation | Context window riêng | Context window riêng | Context window riêng |
 
 **Minh họa** — bảng so sánh theo bốn kỹ thuật. Ba cơ chế compaction có thể được giải thích bằng sơ đồ sau trong Q&A.
 
@@ -119,10 +119,12 @@ Nguồn dưới slide: Claude Code [R4, R5, R26], Codex source [R11–R14, R17],
 
 **Lời thoại gợi ý**
 
-Claude Code, Codex và Gemini CLI đều kết hợp các kỹ thuật trên. Với pruning, Claude Code lưu output lớn ra file rồi đưa preview vào context, Codex giới hạn token cho mỗi tool output, còn Gemini CLI có truncation và cấu hình masking. Khác biệt chính nằm ở cơ chế compaction. Claude Code dùng tóm tắt văn bản và hỗ trợ hướng dẫn `/compact` giữ thông tin cụ thể. Codex dùng native compaction với provider tương thích. Source hiện tại cho thấy harness thực hiện request streaming riêng có compaction trigger, nhận encrypted compaction item và mang nó sang context tiếp theo cùng một số message được giữ lại. Gemini CLI dùng LLM để nén lịch sử, giữ phần gần đây và hỗ trợ `/compress`. Cả ba cũng có cơ chế memory qua các session và subagent với context riêng. Có thể kết hợp bốn kỹ thuật để giữ context đủ gọn, đồng thời bảo toàn quyết định và bằng chứng cần thiết giúp agent tiếp tục công việc.
+Claude Code, Codex và Gemini CLI đều kết hợp các kỹ thuật trên. Với pruning, Claude Code lưu output lớn ra file rồi đưa preview vào context, Codex giới hạn token cho mỗi tool output, còn Gemini CLI có truncation và cấu hình masking. Khác biệt chính nằm ở cơ chế compaction. Claude Code dùng tóm tắt văn bản và hỗ trợ hướng dẫn `/compact` giữ thông tin cụ thể. Codex dùng native compaction với provider tương thích. Source hiện tại cho thấy harness thực hiện request streaming riêng có compaction trigger, nhận encrypted compaction item và mang nó sang context tiếp theo cùng một số message được giữ lại. Gemini CLI dùng LLM để tóm tắt khoảng 70% lịch sử cũ, giữ khoảng 30% gần đây và gọi LLM lần thứ hai để kiểm tra bản tóm tắt. Tỷ lệ được ước lượng theo số ký tự JSON và điều chỉnh theo ranh giới hội thoại. Có thể kích hoạt thủ công bằng `/compress`. Cả ba cũng có cơ chế memory qua các session và subagent với context riêng. Có thể kết hợp bốn kỹ thuật để giữ context đủ gọn, đồng thời bảo toàn quyết định và bằng chứng cần thiết giúp agent tiếp tục công việc.
 
 ## Lưu ý khi thuyết trình
 
 - Tổng thời gian: 30 + 70 + 35 + 65 = 200 giây. Tập với đồng hồ và rút ngắn phần giải thích quy trình của Codex nếu cần. Chi tiết về API có thể giải đáp trong Q&A.
 - Dùng cùng quy ước màu sắc cho các thanh context và khối thông tin. Ưu tiên sơ đồ chính, tiêu đề lớn và nguồn ngắn trên mỗi slide.
 - Giữ các thuật ngữ kỹ thuật tiếng Anh nhất quán với slide HTML và phần thuyết trình của nhóm.
+
+

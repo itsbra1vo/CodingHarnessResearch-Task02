@@ -1367,15 +1367,15 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     <div class="box green center" style="padding:12px 14px">
       <h3 style="font-size:26px" class="g">Gemini CLI</h3>
       <div class="row jc mt" style="gap:6px">
-        <span class="chunk-pill n" style="font-size:16.5px">Lịch sử cũ</span>
-        <span class="chunk-pill b" style="font-size:16.5px">Lượt gần đây</span>
+        <span class="chunk-pill n" style="font-size:16.5px">Lịch sử cũ ~70%</span>
+        <span class="chunk-pill b" style="font-size:16.5px">Gần đây ~30%</span>
       </div>
       <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
       <div class="row jc" style="gap:6px">
         <span class="chunk-pill y" style="font-size:16.5px">Text summary</span>
         <span class="chunk-pill b" style="font-size:16.5px">Lượt gần đây</span>
       </div>
-      <p style="margin:6px 0 0;font-size:18.5px">Rolling summarization, giữ lại phần lịch sử gần đây qua lệnh <code>/compress</code>.</p>
+      <p style="margin:6px 0 0;font-size:18.5px">Rolling summarization + LLM verification (<code>/compress</code>).</p>
     </div>
   </div>
 
@@ -1401,17 +1401,17 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     <tr>
       <td><b>Subagent isolation</b></td>
       <td>Context window riêng</td>
-      <td>Agent thread riêng</td>
+      <td>Context window riêng</td>
       <td>Context window riêng</td>
     </tr>
   </table>
-  <div class="m frag" data-f="2" style="font-size:16px;margin-top:4px">* Masking có cấu hình experimental. Sơ đồ compaction mang tính minh họa.</div>
+  <div class="m frag" data-f="2" style="font-size:16px;margin-top:4px">* Masking có cấu hình experimental. Tỷ lệ Gemini ước lượng theo ký tự, tùy ranh giới hội thoại.</div>
 
   <div class="chot frag" data-f="3" style="font-size:24.5px">
     Cả 3 harness đều kết hợp <b>Pruning · Compaction · Offloading · Subagent</b> để giữ context gọn mà vẫn bảo toàn trạng thái tác vụ.
   </div>
   <div class="src-bar">Nguồn: <a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code</a> (<a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">tool output</a> · <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a>) · <a href="https://github.com/openai/codex/blob/main/codex-rs/core/src/compact_remote_v2.rs" target="_blank" rel="noopener">Codex V2</a> (<a href="https://learn.chatgpt.com/docs/config-file/config-reference" target="_blank" rel="noopener">config</a> · <a href="https://learn.chatgpt.com/docs/customization/memories" target="_blank" rel="noopener">memories</a>) · <a href="https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/context/chatCompressionService.ts" target="_blank" rel="noopener">Gemini compression</a> (<a href="https://geminicli.com/docs/reference/configuration/" target="_blank" rel="noopener">config</a> · <a href="https://geminicli.com/docs/tools/memory/" target="_blank" rel="noopener">memory</a>)</div>
-<aside class="notes">65 giây. Cả ba coding harness đều sử dụng các kỹ thuật đã trình bày. Khác biệt dễ thấy nhất là cách compact lịch sử. Claude Code tạo bản tóm tắt bằng văn bản, có thể dùng /compact với focus để giữ nội dung quan trọng. Codex với provider tương thích dùng native compaction, nhận một encrypted item cùng các message được giữ lại. Gemini CLI dùng rolling summarization, tóm tắt lịch sử cũ và giữ các lượt gần đây. Cả ba có khả năng giảm tool output, lưu thông tin ngoài context và cách ly tác vụ bằng subagent.</aside>
+<aside class="notes">65 giây. Cả ba coding harness đều sử dụng các kỹ thuật đã trình bày. Khác biệt dễ thấy nhất là cách compact lịch sử. Claude Code tạo bản tóm tắt bằng văn bản, có thể dùng /compact với focus để giữ nội dung quan trọng. Codex với provider tương thích dùng native compaction, nhận một encrypted item cùng các message được giữ lại. Gemini CLI tóm tắt khoảng 70% lịch sử cũ, giữ khoảng 30% gần đây và gọi LLM lần thứ hai để kiểm tra bản tóm tắt. Tỷ lệ ước lượng theo số ký tự JSON và điều chỉnh tại ranh giới hội thoại an toàn. Cả ba có khả năng giảm tool output, lưu thông tin ngoài context và cách ly tác vụ bằng subagent.</aside>
 </section>
 
 <!-- ══════════════════════════════════════════════════════════════════ -->
