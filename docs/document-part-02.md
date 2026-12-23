@@ -1,8 +1,8 @@
 # Tài liệu nền — Phần 2: Context Assembly & Prompt Caching
 
-Đây là tài liệu đọc hiểu và tự học, không phải lời thoại thuyết trình. Tài liệu dẫn người đọc từ các khái niệm nền tảng đến cách áp dụng Context Assembly và Prompt Caching trong một tác vụ thực tế. Nội dung được mở rộng từ [slide phần 2](../presentation/Phan-2-Context-Assembly-Prompt-Caching.html); các liên kết nguồn được đặt gần phần giải thích để người đọc có thể kiểm chứng và tìm hiểu sâu hơn.
+Đây là tài liệu đọc hiểu và tự học, không phải lời thoại thuyết trình. Tài liệu dẫn người đọc từ các khái niệm nền tảng đến cách áp dụng Context Assembly và Prompt Caching trong một tác vụ thực tế. Nội dung được mở rộng từ [bộ slide đầy đủ](../presentation/index.html), đặc biệt là các slide Phần 2; có thể xem thêm [deck riêng của Phần 2](../presentation/Phan-2-Context-Assembly-Prompt-Caching.html). Các liên kết nguồn được đặt gần phần giải thích để người đọc có thể kiểm chứng và tìm hiểu sâu hơn.
 
-Các ví dụ về Claude, OpenAI, Claude Code, Codex, GitHub Copilot và VS Code minh họa những cách triển khai cụ thể. Chúng không có nghĩa mọi coding harness đều dùng cùng định dạng, thứ tự nạp hay cơ chế cache. Hãy xem tài liệu của sản phẩm/API đang sử dụng để xác nhận hành vi hiện hành; đặc biệt, tài liệu API không nhất thiết mô tả chi tiết nội bộ của giao diện ChatGPT.
+Các ví dụ về Claude, OpenAI, Cursor, Claude Code, Codex, GitHub Copilot và VS Code minh họa những cách triển khai cụ thể. Chúng không có nghĩa mọi coding harness đều dùng cùng định dạng, thứ tự nạp hay cơ chế cache. Hãy xem tài liệu của sản phẩm/API đang sử dụng để xác nhận hành vi hiện hành; đặc biệt, tài liệu API không nhất thiết mô tả chi tiết nội bộ của giao diện ChatGPT.
 
 ## Lộ trình đọc
 
@@ -126,7 +126,7 @@ Không có một tỷ lệ chia token hay ngưỡng phần trăm chung để b�
 - **Project/auto memory** lưu hiểu biết hoặc bài học có thể cần dùng lại. Trong Claude Code, file `CLAUDE.md` là hướng dẫn do người dùng viết; auto memory là ghi chú mà Claude tích lũy. Chúng được đưa vào context, không phải cấu hình bắt buộc ở cấp hệ điều hành. [Claude Code: Project memory](https://code.claude.com/docs/en/memory)
 - **Source code và dữ liệu tác vụ** là bằng chứng cụ thể mà agent cần đọc để làm công việc hiện tại.
 
-Quy tắc nên ngắn, cụ thể và đặt gần phạm vi áp dụng. Hướng dẫn cho một module không nhất thiết cần được nạp khi đang sửa module khác.
+Ví dụ về tệp quy tắc gồm `CLAUDE.md`, `AGENTS.md` và `.cursor/rules`; tên tệp không bảo đảm mọi harness đều tự động phát hiện hoặc áp dụng chúng. Quy tắc nên ngắn, cụ thể và đặt gần phạm vi áp dụng. Hướng dẫn cho một module không nhất thiết cần được nạp khi đang sửa module khác.
 
 ### 3.2 Các công cụ không nhất thiết dùng cùng quy ước
 
@@ -134,6 +134,7 @@ Quy tắc nên ngắn, cụ thể và đặt gần phạm vi áp dụng. Hướn
 | --- | --- | --- |
 | Claude Code | `CLAUDE.md`; hỗ trợ `AGENTS.md`; `.claude/rules/` có thể dùng quy tắc theo đường dẫn. | Có các scope khác nhau và cơ chế auto memory riêng. |
 | OpenAI Codex | Chuỗi `AGENTS.md` từ phạm vi global đến thư mục làm việc; hướng dẫn gần hơn được nối sau hướng dẫn ở root. | `AGENTS.override.md` có thể thay thế file thường tại cùng cấp; cách khám phá còn phụ thuộc cấu hình. |
+| Cursor | `.cursor/rules` là ví dụ về vị trí lưu project rules. | Nạp rules liên quan đến module đang sửa; kiểm tra tài liệu và cấu hình của phiên bản đang dùng. |
 | GitHub Copilot | `.github/copilot-instructions.md` cho repository; `.github/instructions/*.instructions.md` cho đường dẫn; agent có thể dùng `AGENTS.md`. | Mức hỗ trợ phụ thuộc tính năng và client đang sử dụng. |
 | VS Code | Có custom instructions; harness được chọn quyết định file hướng dẫn nào được đọc. | VS Code là môi trường; không nên mặc định mọi harness trong đó xử lý instruction giống nhau. |
 
@@ -192,7 +193,7 @@ System/developer instructions
 - Cache **không** làm nội dung biến mất khỏi context window. Anthropic tính cả cache-read và cache-creation input vào context window.
 - Một request đang dùng session dài không tự động bảo đảm có cache hit. Nên đo usage/cache metrics và kiểm tra điều kiện của nền tảng thay vì suy luận từ việc prompt “trông giống nhau”.
 
-OpenAI và Anthropic có cơ chế khác nhau. OpenAI mô tả cache reuse tự động trên model hỗ trợ khi prefix đủ điều kiện khớp. Anthropic hỗ trợ automatic caching và breakpoint tường minh qua `cache_control`, tùy API/model. Có thể kiểm tra usage metrics như `cached_tokens` của OpenAI hoặc `cache_read_input_tokens` và `cache_creation_input_tokens` của Anthropic. Tên trường và điều kiện có thể thay đổi; hãy đối chiếu tài liệu tương ứng trước khi dùng. [OpenAI: Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching), [Anthropic: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+OpenAI và Anthropic có cơ chế khác nhau. OpenAI mô tả cache reuse tự động trên model hỗ trợ khi prefix đủ điều kiện khớp; có thể kiểm tra `usage.input_tokens_details.cached_tokens`. Anthropic hỗ trợ automatic caching và breakpoint tường minh qua `cache_control`, tùy API/model; usage có thể phân biệt `cache_read_input_tokens` và `cache_creation_input_tokens`. Tên trường và điều kiện có thể thay đổi; hãy đối chiếu tài liệu tương ứng trước khi dùng. [OpenAI: Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching), [Anthropic: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 
 ## 5. Giữ context hữu ích trong phiên dài: pruning, compaction và sub-agent
 
