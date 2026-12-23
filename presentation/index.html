@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Harness Research — Repo Indexing, Context Assembly &amp; Compaction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Pangolin&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f0e4; --paper2:#efe8d8; --ink:#262626; --ink2:#4a4a4a; --mute:#7a7468;
+  --green:#3f6236; --green2:#5b7f4f; --greenbg:#dfe6d2; --red:#b3332b; --redbg:#f3d9d3;
+  --yellow:#f6e08f; --orange:#c97a2b; --orangebg:#faebd2; --blue:#3b5f8a; --bluebg:#dde8f3;
+  --hand:'Patrick Hand','Pangolin','Comic Sans MS',cursive;
+  --title:'Pangolin','Patrick Hand','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --wob:255px 18px 225px 15px / 15px 225px 18px 255px;
+  --wob2:15px 225px 15px 255px / 255px 15px 225px 18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a2824;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#stage{position:absolute;width:1600px;height:900px;left:50%;top:50%;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:46px 68px 50px;display:none;flex-direction:column;
+  background:var(--paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(ellipse at 90% 95%,rgba(160,140,100,.12),transparent 55%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .35  0 0 0 0 .25  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  font-size:25px;line-height:1.3}
+.slide.active{display:flex}
+.slide aside.notes{display:none}
+
+/* ---------- Typography ---------- */
+h1,h2,h3,h4{font-family:var(--title);font-weight:400;margin:0;letter-spacing:.4px}
+h1.t{font-size:50px;text-transform:uppercase;text-align:center;line-height:1.08}
+h1.t .g{color:var(--green)}
+.brush{display:block;margin:4px auto 0;width:58%;height:14px}
+.sub-lead{text-align:center;font-size:22px;color:var(--ink2);margin-top:6px}
+.secno{position:absolute;left:32px;top:28px;background:var(--green);color:#f5f0e4;font-family:var(--title);font-size:26px;
+  padding:4px 20px 4px 16px;border-radius:var(--wob);transform:rotate(-3deg)}
+.secno.blue{background:var(--blue)} .secno.orange{background:var(--orange)} .secno.red{background:var(--red)}
+.g{color:var(--green)} .r{color:var(--red)} .o{color:var(--orange)} .m{color:var(--mute)} .b{color:var(--blue)}
+.hl{background:linear-gradient(transparent 55%,var(--yellow) 55%,var(--yellow) 92%,transparent 92%);padding:0 3px}
+code,.mono{font-family:var(--mono);font-size:.78em}
+small{font-size:.82em}
+ul.clean{list-style:none;padding:0;margin:0} ul.clean li{margin:4px 0}
+.ck::before{content:"✔";color:var(--green);margin-right:8px;font-weight:700}
+.xx::before{content:"✘";color:var(--red);margin-right:8px;font-weight:700}
+
+/* ---------- Sketchy boxes ---------- */
+.box{position:relative;padding:12px 16px;border:2.5px solid var(--ink);border-radius:var(--wob);background:rgba(255,255,255,.35)}
+.box.alt{border-radius:var(--wob2)}
+.box.green{border-color:var(--green);background:rgba(223,230,210,.55)}
+.box.red{border-color:var(--red);background:rgba(243,217,211,.45)}
+.box.blue{border-color:var(--blue);background:rgba(221,232,243,.52)}
+.box.orange{border-color:var(--orange);background:rgba(250,235,210,.55)}
+.box.dash{border-style:dashed}
+.tag{display:inline-block;background:var(--ink);color:var(--paper);padding:4px 16px;font-family:var(--title);font-size:22px;border-radius:var(--wob);transform:rotate(-1deg)}
+.tag.green{background:var(--green)} .tag.blue{background:var(--blue)} .tag.orange{background:var(--orange)} .tag.red{background:var(--red)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;
+  background:var(--green);color:#fff;font-family:var(--title);font-size:20px;flex:none}
+.num.blue{background:var(--blue)} .num.orange{background:var(--orange)} .num.red{background:var(--red)}
+.chot{margin-top:auto;border:2.5px dashed var(--ink2);border-radius:var(--wob2);padding:11px 22px;font-size:26px;
+  display:block;background:rgba(246,224,143,.28)}
+.chot::before{content:"★";font-size:30px;color:var(--orange);margin-right:12px;vertical-align:-3px}
+.chot.big{font-size:27px;text-align:center}
+.chot b{font-weight:400;color:var(--green)}
+
+/* ---------- Layout ---------- */
+.row{display:flex;gap:22px} .col{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1} .center{text-align:center} .mid{align-items:center} .jc{justify-content:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mt{margin-top:12px} .mt2{margin-top:20px}
+.sketch{filter:url(#rough)}
+
+.step-row{display:flex;align-items:center;gap:14px;padding:10px 16px;flex:1}
+.step-row h4{font-size:24px;line-height:1.15}
+.step-row p{margin:3px 0 0;font-size:20px;color:var(--ink2);line-height:1.26}
+.step-ic{width:54px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;background:#fffdf7;border:1.8px dashed #bfb59f;border-radius:10px}
+
+.pillar-box{display:flex;flex-direction:column;justify-content:space-between;flex:1}
+.pillar-item{display:flex;align-items:center;gap:12px;padding:6px 0;flex:1}
+.pillar-item + .pillar-item{border-top:1.5px dashed rgba(59,95,138,.25);padding-top:8px}
+.pillar-item h4{font-size:22.5px;line-height:1.15}
+.pillar-item p{margin:2px 0 0;font-size:19.5px;color:var(--ink2);line-height:1.24}
+
+.harness-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.h-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:14px;border:2px solid var(--ink);background:#efe8d8;font-size:18px}
+.h-badge.g{border-color:var(--green);background:var(--greenbg)}
+.h-badge.b{border-color:var(--blue);background:var(--bluebg)}
+.h-badge.o{border-color:var(--orange);background:var(--orangebg)}
+.h-badge b{font-family:var(--title);font-weight:400;color:var(--ink)}
+.pill{display:inline-block;font-size:19px;border:1.5px dashed #9d947f;border-radius:14px;padding:2px 12px;background:rgba(255,255,255,.55);color:var(--ink2)}
+
+/* ---------- Part 2 & 3 Helpers ---------- */
+.src-bar{font-family:var(--mono);font-size:13.5px;color:var(--mute);margin-top:6px;line-height:1.3}
+.src-bar a{color:var(--green);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.chunk-pill{display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border:2px solid var(--ink);border-radius:10px;font-size:19px;background:#fffdf7;line-height:1.15;text-align:center}
+.chunk-pill.g{border-color:var(--green);background:var(--greenbg);color:#294520}
+.chunk-pill.b{border-color:var(--blue);background:var(--bluebg);color:#244162}
+.chunk-pill.o{border-color:var(--orange);background:var(--orangebg);color:#7a4510}
+.chunk-pill.y{border-color:#9e821c;background:var(--yellow);color:var(--ink)}
+.chunk-pill.r{border-color:var(--red);background:var(--redbg);color:var(--red);border-style:dashed;text-decoration:line-through}
+.chunk-pill.n{border-color:#9d947f;background:#eae3d3;color:var(--ink2)}
+.loop-box{padding:10px 18px;border:2.5px solid var(--ink);border-radius:var(--wob);background:#fffdf7;font-family:var(--title);font-size:23px;text-align:center}
+.track-row{display:grid;grid-template-columns:165px 1fr;gap:14px;align-items:center}
+.track-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border:1.8px dashed #bfb59f;border-radius:10px;background:rgba(255,255,255,.45);position:relative;min-height:48px}
+.trans-grid{display:grid;grid-template-columns:295px 1fr 44px 1fr;gap:10px 14px;align-items:center}
+.trans-cell{display:flex;align-items:center;gap:7px;padding:10px 12px;border:2px solid #bfb59f;border-radius:12px;background:rgba(255,255,255,.45);min-height:76px;flex-wrap:wrap}
+
+/* tables & paper */
+table.t{border-collapse:collapse;width:100%;font-size:21px}
+table.t th{font-family:var(--title);font-weight:400;text-align:left;border-bottom:2.5px solid var(--ink);padding:8px 12px;font-size:24px}
+table.t td{border-bottom:1.5px dashed #b8ae98;padding:10px 12px;vertical-align:top}
+.paper{background:#fffdf7;border:1.5px solid #d6cdb6;box-shadow:4px 5px 0 rgba(0,0,0,.08);padding:10px 15px;font-size:19px;border-radius:4px}
+.paper.mono{font-family:var(--mono);font-size:15px;line-height:1.42;white-space:pre}
+
+/* Terminal (Agentic Search style) */
+.term{background:#1e1e1e;border-radius:12px;overflow:hidden;box-shadow:5px 7px 0 rgba(0,0,0,.15);border:2px solid #333}
+.term-bar{background:#2d2d2d;padding:7px 12px;display:flex;align-items:center;gap:7px}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:#ff5f56}.term-bar i:nth-child(2){background:#ffbd2e}.term-bar i:nth-child(3){background:#27c93f}
+.term-bar span{color:#999;font:13.5px var(--mono);margin-left:10px}
+.term-body{padding:12px 16px;font:17.5px/1.46 var(--mono);color:#e8e6df}
+.term-body .y{color:#e6db74} .term-body .m{color:#8a8a7a} .term-body .b{color:#27c93f} .term-body .tk{color:#66d9ef} .term-body .p{color:#c792ea}
+.cook{margin-top:6px;font-size:15.5px;line-height:1.48}
+.cook-line,.cook-done{opacity:0}
+.frag.on .cook-line{animation:cookIn .35s ease forwards;animation-delay:var(--d)}
+.cook-spin{color:#f4a259;animation:blink 1s steps(2) infinite}
+.frag.on .cook-spin{animation:blink .5s steps(2) 5,hideIt 0s 2.8s forwards}
+.frag.on .cook-done{animation:cookIn .3s ease 2.8s forwards;color:#f4a259}
+@keyframes cookIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes hideIt{to{opacity:0;height:0;overflow:hidden}}
+body.overview .cook-line,body.overview .cook-done{opacity:1}
+.term-cursor{color:#e8e6df;animation:blink 1s steps(2) infinite;margin-left:4px}
+.term-body:has(.cook.on) .term-cursor{display:none}
+
+/* fragments */
+.frag{opacity:0;transform:translateY(14px);transition:opacity .42s ease,transform .42s ease}
+.frag.on{opacity:1;transform:none}
+svg .frag{transform:none}
+.frag.pop{transform:scale(.94)} .frag.pop.on{transform:none}
+.swap-box .swap-b{display:none}
+.swap-box:has(.swap-b.on) .swap-a{display:none}
+.swap-box:has(.swap-b.on) .swap-b{display:block;opacity:1;transform:none}
+body.overview .swap-box .swap-a{display:none}
+body.overview .swap-box .swap-b{display:block;opacity:1;transform:none}
+
+/* chrome */
+#bar{position:fixed;left:0;bottom:0;height:5px;background:var(--green2);transition:width .3s;z-index:5}
+#pg{position:fixed;right:16px;bottom:10px;color:#9b9384;font:16px var(--hand);z-index:5}
+#help{position:fixed;left:16px;bottom:10px;color:#77705f;font:15px var(--hand);z-index:5}
+#notes-ov{position:fixed;left:0;right:0;bottom:0;max-height:42%;overflow:auto;background:rgba(20,20,18,.94);color:#f2ecdc;
+  font:22px/1.45 var(--hand);padding:18px 30px;display:none;z-index:9;white-space:pre-wrap}
+body.overview{overflow:auto}
+body.overview #stage{position:static;transform:none!important;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,400px);gap:18px;padding:24px;justify-content:center}
+body.overview .slide{display:flex;position:relative;width:1600px;height:900px;zoom:.25;cursor:pointer;outline:6px solid transparent}
+body.overview .slide.active{outline-color:var(--yellow)}
+body.overview .frag{opacity:1;transform:none}
+body.overview #bar,body.overview #pg{display:none}
+
+/* presenter */
+body.presenter{background:#1d1c1a;color:#eee;overflow:auto;font-family:var(--hand)}
+#pv{display:none;padding:22px 30px;gap:24px;grid-template-columns:1.2fr 1fr;height:100vh}
+body.presenter #pv{display:grid} body.presenter #stage,body.presenter #bar,body.presenter #pg,body.presenter #help{display:none}
+#pv .clock{font-size:54px;font-family:var(--mono);color:var(--yellow)}
+#pv .cur{font-size:30px;color:#fff;margin:6px 0} #pv .nxt{font-size:22px;color:#a9a294}
+#pv .nt{font-size:24px;line-height:1.5;white-space:pre-wrap;overflow:auto;background:#2a2926;padding:18px 22px;border-radius:10px}
+#pv button{font:20px var(--hand);padding:8px 18px;margin-right:8px;border-radius:8px;border:0;background:#3f6236;color:#fff;cursor:pointer}
+#pv .plan{font-size:19px;color:#bdb6a7;line-height:1.55;overflow:auto}
+#pv .plan b{color:var(--yellow);font-weight:400}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:none;height:auto}
+  #stage{position:static;transform:none!important;width:1600px;height:auto}
+  .slide{display:flex!important;position:relative;width:1600px;height:900px;page-break-after:always;break-after:page}
+  .frag{opacity:1!important;transform:none!important}
+  .swap-box .swap-a{display:none!important}
+  .swap-box .swap-b{display:block!important}
+  #bar,#pg,#help,#notes-ov{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    <symbol id="brush" viewBox="0 0 600 16" preserveAspectRatio="none">
+      <path d="M4 10 C120 3 260 13 380 7 S540 5 596 9" stroke="#3f6236" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M30 13 C160 8 300 14 420 10 S560 9 580 12" stroke="#3f6236" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>
+    </symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#262626"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3f6236"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3b5f8a"/></marker>
+    <marker id="aho" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c97a2b"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3332b"/></marker>
+  </defs>
+</svg>
+
+<div id="stage">
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- MỞ ĐẦU: GIỚI THIỆU TỔNG QUAN & MẠCH LIÊN KẾT 3 PHẦN                -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+
+<!-- 0 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Giới thiệu tổng quan" data-part="0. Mở đầu · Tổng quan">
+  <div class="row mid" style="justify-content:space-between;gap:24px">
+    <div class="grow">
+      <div class="tag green" style="font-size:21px">CODING HARNESS RESEARCH · TASK 02</div>
+      <h1 style="font-family:var(--title);font-size:62px;line-height:1.06;margin-top:12px;text-transform:uppercase">
+        Thiết kế <span class="g">Coding Harness</span> cho <span class="b">Agent</span>
+      </h1>
+      <svg class="brush" style="margin:6px 0 0;width:62%"><use href="#brush"/></svg>
+    </div>
+    <div class="box alt" style="width:430px;flex:none;background:#fffdf7;padding:12px 16px;font-size:19.5px">
+      <b class="g">🤖 Coding Harness là gì?</b><br>
+      Lớp điều phối xung quanh LLM: tìm mã nguồn, lắp ráp ngữ cảnh, gọi tool và duy trì trạng thái xuyên suốt phiên làm việc.
+    </div>
+  </div>
+
+  <div class="box red mt" style="padding:11px 18px;font-size:22px">
+    <b class="r">Bài toán trung tâm:</b> Làm sao để AI agent làm việc chính xác trên <span class="hl">codebase lớn</span> và <span class="hl">phiên dài</span> trong giới hạn <b>thời gian</b>, <b>chi phí token</b> và <b>context window</b>?
+  </div>
+
+  <div class="row mid mt frag" data-f="1" style="gap:10px;flex:1;align-items:stretch;margin-bottom:14px">
+    <div class="box green col grow" style="padding:16px 18px;justify-content:space-between">
+      <div>
+        <div class="row mid" style="gap:10px"><span class="num">1</span><h3 style="font-size:26px" class="g">Repo Indexing &amp; Retrieval</h3></div>
+        <div class="m" style="font-size:18.5px;margin-top:4px">Câu hỏi: <b>Đọc file nào trước?</b></div>
+        <p style="margin:8px 0 0;font-size:20px">Khoanh vùng nhanh <b>5–10 file liên quan nhất</b> trong hàng nghìn file mà không đọc tràn cả repo.</p>
+      </div>
+      <svg viewBox="0 0 380 120" width="100%" height="115" class="sketch">
+        <rect x="8" y="16" width="96" height="86" rx="10" fill="#fffdf7" stroke="#262626" stroke-width="2"/>
+        <rect x="18" y="26" width="32" height="20" rx="4" fill="#efe8d8" stroke="#7a7468"/>
+        <rect x="58" y="26" width="36" height="20" rx="4" fill="#dfe6d2" stroke="#3f6236"/>
+        <rect x="18" y="54" width="32" height="20" rx="4" fill="#dfe6d2" stroke="#3f6236"/>
+        <rect x="58" y="54" width="36" height="20" rx="4" fill="#efe8d8" stroke="#7a7468"/>
+        <text x="56" y="94" text-anchor="middle" font-family="Patrick Hand" font-size="14" fill="#7a7468">1.000+ files</text>
+        <path d="M112 58 H148" stroke="#3f6236" stroke-width="2.5" marker-end="url(#ahg)"/>
+        <polygon points="156,24 236,24 210,74 210,98 182,98 182,74" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.2"/>
+        <text x="196" y="54" text-anchor="middle" font-family="Pangolin" font-size="15" fill="#3f6236">Index</text>
+        <path d="M242 58 H274" stroke="#3f6236" stroke-width="2.5" marker-end="url(#ahg)"/>
+        <rect x="280" y="26" width="92" height="66" rx="12" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+        <text x="326" y="56" text-anchor="middle" font-family="Pangolin" font-size="17">5–10</text>
+        <text x="326" y="78" text-anchor="middle" font-family="Patrick Hand" font-size="15">files đúng</text>
+      </svg>
+      <div class="col" style="gap:6px">
+        <div style="font-size:18px;color:var(--ink2)">• AST Repo Map · Semantic + Merkle · Agentic Search</div>
+        <div class="pill" style="align-self:flex-start;border-color:var(--green);border-style:solid;color:var(--green);background:#fffdf7">🎯 Đầu ra: <b>Top 5–10 files</b></div>
+      </div>
+    </div>
+
+    <div class="frag" data-f="2" style="align-self:center;font-size:36px;color:var(--green);flex:none">→</div>
+
+    <div class="box blue alt col grow frag" data-f="2" style="padding:16px 18px;justify-content:space-between">
+      <div>
+        <div class="row mid" style="gap:10px"><span class="num blue">2</span><h3 style="font-size:26px" class="b">Context Assembly &amp; Caching</h3></div>
+        <div class="m" style="font-size:18.5px;margin-top:4px">Câu hỏi: <b>Lắp &amp; cache thế nào?</b></div>
+        <p style="margin:8px 0 0;font-size:20px">Phân bổ <b>Token Budget</b>, nạp <b>Project Rules</b> đúng phạm vi và xếp prefix ổn định lên đầu.</p>
+      </div>
+      <svg viewBox="0 0 380 120" width="100%" height="115" class="sketch">
+        <rect x="8" y="14" width="364" height="44" rx="10" fill="#fffdf7" stroke="#3b5f8a" stroke-width="2"/>
+        <rect x="16" y="21" width="132" height="30" rx="6" fill="#dfe6d2" stroke="#3f6236" stroke-width="1.8"/>
+        <text x="82" y="41" text-anchor="middle" font-family="Patrick Hand" font-size="14">System · Rules</text>
+        <rect x="154" y="21" width="102" height="30" rx="6" fill="#dde8f3" stroke="#3b5f8a" stroke-width="1.8"/>
+        <text x="205" y="41" text-anchor="middle" font-family="Patrick Hand" font-size="14">5–10 Files</text>
+        <rect x="262" y="21" width="102" height="30" rx="6" fill="#f6e08f" stroke="#c97a2b" stroke-width="1.8"/>
+        <text x="313" y="41" text-anchor="middle" font-family="Patrick Hand" font-size="14">Query + Out</text>
+        <line x1="151" y1="62" x2="151" y2="108" stroke="#c97a2b" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <rect x="16" y="70" width="128" height="32" rx="8" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/>
+        <text x="80" y="91" text-anchor="middle" font-family="Pangolin" font-size="14.5" fill="#3f6236">⚡ KV Cache Hit</text>
+        <rect x="160" y="70" width="204" height="32" rx="8" fill="#faebd2" stroke="#c97a2b" stroke-width="1.8"/>
+        <text x="262" y="91" text-anchor="middle" font-family="Patrick Hand" font-size="14.5">Phần động xếp sau</text>
+      </svg>
+      <div class="col" style="gap:6px">
+        <div style="font-size:18px;color:var(--ink2)">• Chống Rot/Overflow · Scoped Rules · KV Cache</div>
+        <div class="pill" style="align-self:flex-start;border-color:var(--blue);border-style:solid;color:var(--blue);background:#fffdf7">⚡ Đầu ra: <b>Prompt gọn · Cache Hit</b></div>
+      </div>
+    </div>
+
+    <div class="frag" data-f="3" style="align-self:center;font-size:36px;color:var(--orange);flex:none">→</div>
+
+    <div class="box orange col grow frag" data-f="3" style="padding:16px 18px;justify-content:space-between">
+      <div>
+        <div class="row mid" style="gap:10px"><span class="num orange">3</span><h3 style="font-size:26px" class="o">Dynamic Context &amp; Compaction</h3></div>
+        <div class="m" style="font-size:18.5px;margin-top:4px">Câu hỏi: <b>Giữ sạch suốt phiên dài?</b></div>
+        <p style="margin:8px 0 0;font-size:20px">Dọn output thừa, nén lịch sử cũ và tách tác vụ nặng sang subagent mà không mất mục tiêu.</p>
+      </div>
+      <svg viewBox="0 0 380 120" width="100%" height="115" class="sketch">
+        <rect x="10" y="14" width="360" height="32" rx="8" fill="#fffdf7" stroke="#9d947f" stroke-width="1.8"/>
+        <rect x="18" y="20" width="66" height="20" rx="5" fill="#dfe6d2" stroke="#3f6236"/>
+        <text x="51" y="34" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Mục tiêu</text>
+        <rect x="90" y="20" width="132" height="20" rx="5" fill="#f3d9d3" stroke="#b3332b" stroke-dasharray="4 3"/>
+        <text x="156" y="34" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#b3332b">Log dài + bước cũ</text>
+        <rect x="228" y="20" width="132" height="20" rx="5" fill="#dde8f3" stroke="#3b5f8a"/>
+        <text x="294" y="34" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Test mới</text>
+        <path d="M190 50 V68" stroke="#3f6236" stroke-width="2.5" marker-end="url(#ahg)"/>
+        <rect x="10" y="72" width="360" height="34" rx="8" fill="#fffdf7" stroke="#3f6236" stroke-width="2"/>
+        <rect x="18" y="79" width="68" height="20" rx="5" fill="#dfe6d2" stroke="#3f6236"/>
+        <text x="52" y="93" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Mục tiêu</text>
+        <rect x="92" y="79" width="96" height="20" rx="5" fill="#f6e08f" stroke="#c97a2b"/>
+        <text x="140" y="93" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Compact</text>
+        <rect x="194" y="79" width="84" height="20" rx="5" fill="#faebd2" stroke="#c97a2b"/>
+        <text x="236" y="93" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Subagent</text>
+        <rect x="284" y="79" width="76" height="20" rx="5" fill="#dde8f3" stroke="#3b5f8a"/>
+        <text x="322" y="93" text-anchor="middle" font-family="Patrick Hand" font-size="12.5">Test mới</text>
+      </svg>
+      <div class="col" style="gap:6px">
+        <div style="font-size:18px;color:var(--ink2)">• Pruning · Compaction · Offloading · Subagents</div>
+        <div class="pill" style="align-self:flex-start;border-color:var(--orange);border-style:solid;color:var(--orange);background:#fffdf7">♻ Đầu ra: <b>Context bền bỉ</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chot big frag" data-f="4">
+    <b>Mạch xuyên suốt:</b> Tìm đúng code (<b>P1</b>) → Lắp context &amp; cache tối ưu (<b>P2</b>) → Duy trì context gọn sạch (<b>P3</b>).
+  </div>
+<aside class="notes">§0 Mở đầu (~30–40 giây)
+Chào mọi người, hôm nay nhóm mình trình bày nghiên cứu về thiết kế Coding Harness — lớp điều phối giúp AI agent làm việc hiệu quả trên codebase lớn và phiên làm việc dài, trong giới hạn thời gian, token và context window.
+Hiệu quả của một coding harness không chỉ nằm ở việc model thông minh hay context window lớn, mà là một quy trình 3 bước liên kết chặt chẽ:
+- Phần 1 (Repo Indexing & Retrieval): Tìm ra đúng 5–10 file liên quan trong codebase hàng nghìn file.
+- Phần 2 (Context Assembly & Prompt Caching): Chọn lọc, nạp rules theo phạm vi, sắp xếp thứ tự để vừa đúng ngữ cảnh vừa tận dụng Prompt Cache.
+- Phần 3 (Dynamic Context Management & Compaction): Khi agent chạy qua nhiều vòng lặp đọc/sửa/test, làm sao tỉa log, nén lịch sử và cách ly tác vụ để không bị Context Rot hay tràn bộ nhớ.
+Bây giờ xin mời Phần 1 bắt đầu với bước đầu tiên: Repo Indexing & Retrieval.</aside>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- PHẦN 1: REPO INDEXING & RETRIEVAL (GIỮ NGUYÊN)                     -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+
+<!-- 1 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Bài toán &amp; 3 trường phái" data-part="Phần 1 · Mở đầu (0:00–0:30)">
+  <div class="row mid" style="gap:34px;flex:1">
+    <div style="width:830px;flex:none">
+      <div class="tag green" style="font-size:23px">CONTEXT MANAGEMENT &amp; REPO INDEXING · PHẦN 1</div>
+      <h1 style="font-family:var(--title);font-size:74px;line-height:1.05;margin-top:18px;text-transform:uppercase">
+        Repo <span class="g">Indexing</span><br>&amp; <span class="b">Retrieval</span>
+      </h1>
+      <svg class="brush" style="margin:10px 0 0;width:78%"><use href="#brush"/></svg>
+      <div class="box red mt" style="font-size:24px">
+        <b class="r">Bài toán cốt lõi:</b> Làm sao tìm đúng <span class="hl">5–10 file liên quan nhất</span> trong codebase <b>hàng nghìn file</b> mà không:
+        <div class="row mt" style="gap:12px;font-size:21px">
+          <span class="pill">💸 Tốn token / chi phí</span>
+          <span class="pill">🐢 Chậm độ trễ</span>
+          <span class="pill">🧠 Gây Context Rot</span>
+        </div>
+      </div>
+      <div class="grid3 mt frag" data-f="2" style="gap:14px;font-size:19.5px">
+        <div class="box green" style="padding:11px 14px"><b class="g">① Structural</b><br>AST Repo Map (PPR)<br><small class="m">Aider · Cline</small></div>
+        <div class="box blue alt" style="padding:11px 14px"><b class="b">② Semantic + Incr.</b><br>Hybrid + Merkle Tree<br><small class="m">Cursor · Continue.dev</small></div>
+        <div class="box orange alt" style="padding:11px 14px"><b class="o">③ Agentic Search</b><br>Zero-indexing (ReAct)<br><small class="m">Claude Code · Codex CLI</small></div>
+      </div>
+    </div>
+
+    <div class="grow frag pop" data-f="1" style="display:flex;justify-content:center;align-items:center">
+      <svg viewBox="0 0 540 600" width="520" height="580" class="sketch">
+        <g fill="#fffdf7" stroke="#262626" stroke-width="2.5">
+          <rect x="60" y="34" width="420" height="160" rx="14" fill="#efe8d8"/>
+          <rect x="82" y="54" width="84" height="52" rx="6"/><rect x="180" y="54" width="84" height="52" rx="6"/>
+          <rect x="278" y="54" width="84" height="52" rx="6"/><rect x="376" y="54" width="84" height="52" rx="6"/>
+          <rect x="82" y="118" width="84" height="52" rx="6"/><rect x="180" y="118" width="84" height="52" rx="6" fill="#dfe6d2"/>
+          <rect x="278" y="118" width="84" height="52" rx="6"/><rect x="376" y="118" width="84" height="52" rx="6" fill="#dfe6d2"/>
+        </g>
+        <text x="270" y="24" text-anchor="middle" font-family="Pangolin" font-size="24" fill="#7a7468">Codebase (1.000 – 50.000+ files)</text>
+        <path d="M90 220 L450 220 L325 365 L325 432 L215 432 L215 365 Z" fill="#dfe6d2" stroke="#3f6236" stroke-width="3.5" stroke-linejoin="round"/>
+        <text x="270" y="278" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#262626">Retrieval Engine</text>
+        <text x="270" y="316" text-anchor="middle" font-family="Patrick Hand" font-size="23" fill="#3f6236">Lọc · Xếp hạng · Nén</text>
+        <path d="M270 442 V488" stroke="#3f6236" stroke-width="3.5" marker-end="url(#ahg)"/>
+        <rect x="105" y="500" width="330" height="82" rx="16" fill="#f6e08f" stroke="#262626" stroke-width="3"/>
+        <text x="270" y="535" text-anchor="middle" font-family="Pangolin" font-size="27" fill="#262626">🎯 Top 5–10 Files</text>
+        <text x="270" y="566" text-anchor="middle" font-family="Patrick Hand" font-size="21" fill="#4a4a4a">Đưa vào Context Assembly (Phần 2)</text>
+      </svg>
+    </div>
+  </div>
+  <div class="chot frag" data-f="2">Câu hỏi của Phần 1: <b>Đọc file nào trước</b> — nhanh, ít token và không bỏ sót phụ thuộc?</div>
+<aside class="notes">§1 (0:00–0:30)
+Chào mọi người, mình phụ trách Phần 1: Repo Indexing & Retrieval.
+Trong codebase hàng nghìn file, nhồi hết code vào prompt vừa tốn chi phí, vừa gây Context Rot.
+Bài toán cốt lõi: lọc ra đúng 5–10 file liên quan nhất. Hiện có 3 trường phái triển khai chính — mình sẽ trình bày rõ luồng hoạt động từng bước, điểm hay nổi bật và các coding harness đang dùng mỗi hướng.</aside>
+</section>
+
+<!-- 2 ─────────────────────────────────────────── -->
+<section class="slide" data-title="1. Structural Indexing" data-part="Phần 1 · 1. Structural Indexing (0:30–1:25)">
+  <div class="secno">1/3</div>
+  <h1 class="t">Structural Indexing · <span class="g">AST Repo Map</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <div class="col" style="width:795px;gap:12px;justify-content:space-between">
+      <div class="box step-row frag" data-f="1">
+        <span class="num">1</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="27" cy="10" r="5" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/><path d="M27 15 L14 29 M27 15 L40 29" stroke="#262626" stroke-width="2"/><rect x="5" y="29" width="18" height="11" rx="3" fill="#dfe6d2" stroke="#3f6236"/><rect x="31" y="29" width="18" height="11" rx="3" fill="#faebd2" stroke="#c97a2b"/></svg></div>
+        <div><h4>Tree-sitter Parsing (GLR chịu lỗi)</h4>
+          <p>Dựng AST <b>chịu lỗi ngay cả khi code đang viết dở</b>; lưu cache theo <code>mtime</code>.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="2">
+        <span class="num">2</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="4" y="8" width="20" height="13" rx="3" fill="#dfe6d2" stroke="#3f6236"/><text x="14" y="18" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">def</text><rect x="30" y="25" width="20" height="13" rx="3" fill="#faebd2" stroke="#c97a2b"/><text x="40" y="35" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">ref</text><path d="M26 14 H44 M4 31 H27" stroke="#7a7468" stroke-width="1.6"/></svg></div>
+        <div><h4>Tag Extraction (<code>S-expression</code>)</h4>
+          <p>Truy vấn mẫu trích xuất 2 danh sách: nơi khai báo (<code>def</code>) và nơi gọi/import (<code>ref</code>).</p></div>
+      </div>
+
+      <div class="box step-row frag" data-f="3">
+        <span class="num">3</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="14" cy="14" r="6" fill="#f3d9d3" stroke="#b3332b"/><text x="14" y="33" text-anchor="middle" font-size="8" font-family="JetBrains Mono">log↓</text><circle cx="40" cy="24" r="9" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/><path d="M21 17 L31 22" stroke="#262626" stroke-width="1.8"/></svg></div>
+        <div><h4>Dependency Graph + Trọng số kiểu <code>IDF</code></h4>
+          <p>Nối <code>ref → def</code>. <b>IDF</b> giảm điểm hàm đại trà (<code>log()</code>, <code>toString()</code>), tăng điểm định danh đặc thù / trong prompt.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="4">
+        <span class="num">4</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="15" cy="23" r="9" fill="#f6e08f" stroke="#b3332b" stroke-width="2"/><circle cx="41" cy="13" r="6" fill="#dfe6d2" stroke="#3f6236" stroke-width="1.8"/><circle cx="41" cy="34" r="5" fill="#dfe6d2" stroke="#3f6236"/><path d="M24 19 L35 15 M24 27 L36 33" stroke="#3f6236" stroke-width="2"/></svg></div>
+        <div><h4>Personalized PageRank (PPR)</h4>
+          <p>Đặt <b>seed</b> tại các file đang mở trong phiên chat rồi lan truyền điểm theo mũi tên phụ thuộc.</p></div>
+      </div>
+
+      <div class="box green step-row frag" data-f="5">
+        <span class="num">5</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="6" y="6" width="42" height="9" rx="4" fill="#efe8d8" stroke="#262626"/><rect x="6" y="6" width="27" height="9" rx="4" fill="#3f6236"/><rect x="8" y="20" width="38" height="20" rx="3" fill="#fff" stroke="#3f6236"/><text x="27" y="34" text-anchor="middle" font-size="10" font-family="JetBrains Mono">⋮ log₂N</text></svg></div>
+        <div><h4>Binary Search Token Budgeting &amp; Rendering</h4>
+          <p>Tìm nhị phân (<code>log₂ N</code> lần thử) chốt ngưỡng <code>k</code> giữ chữ ký, lược thân hàm bằng <code>⋮</code>.</p></div>
+      </div>
+    </div>
+
+    <div class="col grow" style="gap:10px;justify-content:space-between">
+      <div class="box green frag" data-f="1" style="padding:10px 15px;font-size:19.5px">
+        <b class="g">Mục đích:</b> Nén toàn bộ codebase thành mục lục chữ ký vừa <b>1.000–4.000 token</b> để LLM thấy kiến trúc &amp; phụ thuộc mà <b>không cần nạp thân hàm</b>.
+      </div>
+
+      <div class="box alt frag swap-box" data-f="3" style="padding:9px 14px">
+        <div class="swap-a">
+          <div style="font-size:18.5px;margin-bottom:2px"><b class="b">Bước 3 · Trước PPR:</b> <span class="m">Node đồng đều (<b>0.25</b>) · Cạnh mang trọng số <b>IDF + Prompt</b></span></div>
+          <svg viewBox="0 0 560 168" width="100%" height="154" class="sketch">
+            <rect x="6" y="4" width="194" height="25" rx="9" fill="#f6e08f" stroke="#262626" stroke-width="1.8"/>
+            <text x="103" y="21" text-anchor="middle" font-family="Patrick Hand" font-size="13.5" fill="#262626">💬 Prompt: "fix verify_token"</text>
+            <path d="M202 17 L246 28" stroke="#c97a2b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#aho)"/>
+
+            <g fill="none">
+              <path d="M90 80 L247 43" stroke="#3b5f8a" stroke-width="3.2" marker-end="url(#ahb)"/>
+              <path d="M90 95 L247 115" stroke="#3b5f8a" stroke-width="2.8" marker-end="url(#ahb)"/>
+              <path d="M303 44 L462 77" stroke="#9d947f" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            </g>
+
+            <rect x="132" y="34" width="58" height="20" rx="7" fill="#dde8f3" stroke="#3b5f8a"/>
+            <text x="161" y="48" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3b5f8a">w=3.8</text>
+            <rect x="132" y="114" width="58" height="20" rx="7" fill="#dde8f3" stroke="#3b5f8a"/>
+            <text x="161" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3b5f8a">w=3.2</text>
+            <rect x="358" y="29" width="56" height="20" rx="7" fill="#f3d9d3" stroke="#b3332b"/>
+            <text x="386" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#b3332b">w=0.2</text>
+
+            <circle cx="64" cy="88" r="24" fill="#efe8d8" stroke="#262626" stroke-width="2.4"/>
+            <text x="64" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700">0.25</text>
+            <text x="64" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="12">login.py</text>
+            <text x="64" y="144" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#7a7468">gọi (ref)</text>
+
+            <circle cx="275" cy="38" r="24" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.4"/>
+            <text x="275" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700" fill="#3b5f8a">0.25</text>
+            <text x="275" y="76" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">jwt.py <tspan font-family="Patrick Hand" font-size="12.5" fill="#c97a2b">(2/500+prompt★)</tspan></text>
+
+            <circle cx="275" cy="117" r="24" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.4"/>
+            <text x="275" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700" fill="#3b5f8a">0.25</text>
+            <text x="275" y="156" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">auth_cfg <tspan font-family="Patrick Hand" font-size="12.5" fill="#3b5f8a">(3/500 hiếm)</tspan></text>
+
+            <circle cx="490" cy="82" r="24" fill="#fffdf7" stroke="#9d947f" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="490" y="87" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" fill="#7a7468">0.25</text>
+            <text x="490" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5" fill="#7a7468">log()</text>
+            <text x="490" y="139" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#b3332b">420/500 (đại trà)</text>
+          </svg>
+        </div>
+
+        <div class="swap-b frag" data-f="4">
+          <div style="font-size:18.5px;margin-bottom:2px"><b class="g">Bước 4 · Sau PPR:</b> <span class="m">Đặt <b>Seed</b> tại file đang mở → điểm node phân hóa theo <b>w</b>!</span></div>
+          <svg viewBox="0 0 560 168" width="100%" height="154" class="sketch">
+            <g fill="none">
+              <path d="M94 78 L242 43" stroke="#3f6236" stroke-width="3.6" marker-end="url(#ahg)"/>
+              <path d="M94 96 L248 114" stroke="#3f6236" stroke-width="3" marker-end="url(#ahg)"/>
+              <path d="M306 44 L468 78" stroke="#9d947f" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            </g>
+
+            <rect x="132" y="34" width="58" height="20" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+            <text x="161" y="48" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3f6236">w=3.8</text>
+            <rect x="132" y="114" width="58" height="20" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+            <text x="161" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3f6236">w=3.2</text>
+            <rect x="358" y="29" width="56" height="20" rx="7" fill="#f3d9d3" stroke="#b3332b"/>
+            <text x="386" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#b3332b">w=0.2</text>
+
+            <circle cx="64" cy="88" r="29" fill="#f6e08f" stroke="#b3332b" stroke-width="3"/>
+            <text x="64" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="13.5" font-weight="700" fill="#b3332b">0.38</text>
+            <text x="64" y="133" text-anchor="middle" font-family="JetBrains Mono" font-size="12">login.py</text>
+            <text x="64" y="150" text-anchor="middle" font-family="Patrick Hand" font-size="13" fill="#b3332b">★ Seed (chat)</text>
+
+            <circle cx="275" cy="38" r="28" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.8"/>
+            <text x="275" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="#3f6236">0.34</text>
+            <text x="275" y="79" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">jwt.py <tspan font-family="Patrick Hand" font-size="13" fill="#3f6236">(↑ từ 0.25)</tspan></text>
+
+            <circle cx="275" cy="117" r="23" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+            <text x="275" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#3f6236">0.24</text>
+            <text x="275" y="156" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">auth_cfg <tspan font-family="Patrick Hand" font-size="12.5" fill="#3f6236">(giữ cao)</tspan></text>
+
+            <circle cx="490" cy="82" r="16" fill="#fffdf7" stroke="#9d947f" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <text x="490" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#7a7468">0.04</text>
+            <text x="490" y="114" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5" fill="#7a7468">log()</text>
+            <text x="490" y="131" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#b3332b">tụt ↓ (0.25→0.04)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="paper mono frag" data-f="5" style="font-size:14.5px;padding:9px 14px"><span style="color:#3f6236;font-weight:700"># Repo Map (Binary Search k · thân hàm → ⋮)</span>
+auth/jwt.py:
+⋮
+│def verify_token(token: str) -&gt; Claims:
+│class SessionManager:
+│    def revoke(self, sid: str)</div>
+
+      <div class="box green alt frag" data-f="5" style="padding:10px 15px;font-size:19.5px">
+        <b class="g">★ Cái hay nổi bật:</b> Không cần embedding model, đọc được cả code đang viết dở (GLR); nhờ <b>IDF + PPR</b> bản đồ tự xoay quanh đúng file đang sửa mà vẫn giữ vừa trần token (<code>log₂ N</code>).
+      </div>
+
+      <div class="box frag" data-f="5" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge g"><b>Aider</b> (<code>aider/repomap.py</code>)</span>
+          <span class="h-badge g"><b>Cline / Roo Code</b> (<code>list_code_definition_names</code>)</span>
+          <span class="h-badge"><b>Sourcegraph Cody</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+<aside class="notes">§2 (0:30–1:25)
+Trường phái 1 là Structural Indexing — AST Repo Map, đại diện tiêu biểu là Aider (aider/repomap.py).
+Mục đích: nén toàn bộ codebase thành mục lục chữ ký vừa khít 1.000–4.000 token mà không cần nạp thân hàm.
+Luồng 5 bước:
+1) Tree-sitter Parsing theo cơ chế GLR chịu lỗi — vẫn đọc được kể cả khi code đang viết dở, cache theo mtime.
+2) Tag Extraction bằng truy vấn S-expression tách def và ref.
+3) Dựng Dependency Graph ref → def, áp dụng trọng số kiểu IDF để dìm các hàm đại trà như log() hay toString().
+4) Chạy Personalized PageRank đặt seed ngay tại các file đang mở trong phiên chat.
+5) Dùng Binary Search (log2 N lần thử) chọn ngưỡng cắt k vừa trần token, render chữ ký và lược thân hàm bằng dấu ⋮.</aside>
+</section>
+
+<!-- 3 ─────────────────────────────────────────── -->
+<section class="slide" data-title="2. Semantic &amp; Incremental" data-part="Phần 1 · 2. Semantic &amp; Incremental (1:25–2:25)">
+  <div class="secno blue">2/3</div>
+  <h1 class="t">Semantic &amp; Incremental · <span class="b">Cursor &amp; Continue.dev</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <div class="col" style="width:765px;gap:12px;justify-content:space-between">
+      <div class="box blue frag" data-f="1" style="padding:10px 16px;font-size:19.5px">
+        <b class="b">Mục đích:</b> Tìm code theo <b>ý nghĩa tự nhiên</b> (không cần nhớ tên hàm/biến) trên repo lớn và cập nhật chỉ mục gần như tức thì khi sửa code.
+      </div>
+
+      <div class="box blue pillar-box frag" data-f="1" style="padding:11px 16px">
+        <div class="row mid" style="gap:10px;margin-bottom:4px">
+          <span class="tag blue" style="font-size:19px;padding:2px 13px">Trụ cột 1 · Semantic Indexing</span>
+          <span class="m" style="font-size:18.5px">Hiểu nghĩa code</span>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="6" y="5" width="42" height="16" rx="4" fill="#dde8f3" stroke="#3b5f8a" stroke-width="1.8"/><rect x="6" y="25" width="42" height="16" rx="4" fill="#dfe6d2" stroke="#3f6236" stroke-width="1.8"/></svg></div>
+          <div><h4>1. <code>AST-aware Chunking</code></h4>
+            <p>Tree-sitter cắt theo ranh giới logic (trọn vẹn <b>hàm / class</b>), không cắt cứng theo số dòng.</p></div>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><text x="27" y="19" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#3b5f8a">[0.2,-0.8]</text><circle cx="16" cy="34" r="4" fill="#3b5f8a"/><circle cx="26" cy="31" r="4" fill="#3b5f8a"/><circle cx="40" cy="36" r="4" fill="#c97a2b"/></svg></div>
+          <div><h4>2. <code>Vector Embedding</code></h4>
+            <p>Mã hóa từng chunk thành vector số học để code cùng mục đích nằm gần nhau.</p></div>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="4" y="6" width="20" height="14" rx="3" fill="#dde8f3" stroke="#3b5f8a"/><rect x="4" y="26" width="20" height="14" rx="3" fill="#faebd2" stroke="#c97a2b"/><path d="M26 13 L36 22 M26 33 L36 24" stroke="#262626" stroke-width="1.8"/><rect x="36" y="13" width="14" height="20" rx="4" fill="#f6e08f" stroke="#262626"/></svg></div>
+          <div><h4>3. <code>Hybrid Retrieval &amp; Reranking</code></h4>
+            <p>Chạy song song <b>Vector Search</b> (ngữ nghĩa) + <b>BM25</b> (từ khóa) → <b>Reranker</b> lấy top 5–10.</p></div>
+        </div>
+      </div>
+
+      <div class="box green alt pillar-box frag" data-f="2" style="padding:11px 16px">
+        <div class="row mid" style="gap:10px;margin-bottom:4px">
+          <span class="tag green" style="font-size:19px;padding:2px 13px">Trụ cột 2 · Incremental Indexing</span>
+          <span class="m" style="font-size:18.5px">Cập nhật tăng dần</span>
+        </div>
+        <div class="pillar-item" style="border-color:rgba(63,98,54,.25)">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="18" y="4" width="18" height="10" rx="3" fill="#f3d9d3" stroke="#b3332b"/><path d="M27 14 L14 26 M27 14 L40 26" stroke="#262626" stroke-width="1.8"/><rect x="6" y="26" width="16" height="12" rx="3" fill="#dfe6d2" stroke="#3f6236"/><rect x="32" y="26" width="16" height="12" rx="3" fill="#f6e08f" stroke="#b3332b"/></svg></div>
+          <div><h4>1. <code>Merkle Tree</code></h4>
+            <p>Băm từ file lá lên thư mục cha thành <b>Top Hash</b>; đồng bộ chỉ đi xuống nhánh bị đổi.</p></div>
+        </div>
+        <div class="pillar-item" style="border-color:rgba(63,98,54,.25)">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="5" y="8" width="19" height="12" rx="3" fill="#dfe6d2" stroke="#3f6236"/><text x="14.5" y="17" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">#a1✔</text><rect x="5" y="26" width="19" height="12" rx="3" fill="#f6e08f" stroke="#b3332b"/><text x="14.5" y="35" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">#f9★</text><path d="M26 14 H44 M26 32 H44" stroke="#262626" stroke-width="1.6"/><text x="41" y="18" font-size="11" fill="#3f6236">♻</text><text x="41" y="36" font-size="11" fill="#b3332b">⚡</text></svg></div>
+          <div><h4>2. <code>Content-addressed Caching</code></h4>
+            <p>Tra cứu cache theo hash từng chunk: <b>tái sử dụng vector cũ</b>, chỉ embed phần mới sửa.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col grow" style="gap:10px;justify-content:space-between">
+      <div class="box alt frag" data-f="1" style="padding:9px 14px">
+        <div style="font-size:19px;margin-bottom:2px"><b class="b">Semantic &amp; Retrieval:</b> Hybrid Search (Vector + BM25) &amp; Reranker</div>
+        <svg viewBox="0 0 600 124" width="100%" height="114" class="sketch">
+          <rect x="10" y="36" width="128" height="52" rx="12" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+          <text x="74" y="58" text-anchor="middle" font-family="Patrick Hand" font-size="16">Query người dùng</text>
+          <text x="74" y="78" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#4a4a4a">"retry webhook"</text>
+          <path d="M142 50 L192 28" stroke="#3b5f8a" stroke-width="2.4" marker-end="url(#ahb)"/>
+          <path d="M142 74 L192 96" stroke="#c97a2b" stroke-width="2.4" marker-end="url(#aho)"/>
+          <rect x="198" y="8" width="142" height="42" rx="9" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2"/>
+          <text x="269" y="34" text-anchor="middle" font-family="Pangolin" font-size="15" fill="#3b5f8a">Vector (Ngữ nghĩa)</text>
+          <rect x="198" y="72" width="142" height="42" rx="9" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/>
+          <text x="269" y="98" text-anchor="middle" font-family="Pangolin" font-size="15" fill="#c97a2b">BM25 (Từ khóa)</text>
+          <path d="M344 28 L388 52" stroke="#262626" stroke-width="2.2" marker-end="url(#ah)"/>
+          <path d="M344 96 L388 72" stroke="#262626" stroke-width="2.2" marker-end="url(#ah)"/>
+          <rect x="394" y="28" width="94" height="68" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+          <text x="441" y="58" text-anchor="middle" font-family="Pangolin" font-size="16" fill="#3f6236">Reranker</text>
+          <text x="441" y="78" text-anchor="middle" font-family="Patrick Hand" font-size="14">Lọc lại</text>
+          <path d="M492 62 H518" stroke="#3f6236" stroke-width="2.6" marker-end="url(#ahg)"/>
+          <rect x="522" y="30" width="70" height="64" rx="10" fill="#f6e08f" stroke="#262626" stroke-width="2.4"/>
+          <text x="557" y="58" text-anchor="middle" font-family="Pangolin" font-size="16">Top</text>
+          <text x="557" y="79" text-anchor="middle" font-family="Pangolin" font-size="17" fill="#b3332b">5–10</text>
+        </svg>
+      </div>
+
+      <div class="box alt frag" data-f="2" style="padding:9px 14px">
+        <div style="font-size:19px;margin-bottom:2px"><b class="g">Incremental:</b> Merkle Tree (Top Hash) + Content-addressed Cache</div>
+        <svg viewBox="0 0 600 198" width="100%" height="184" class="sketch">
+          <path d="M165 42 L85 84" stroke="#3f6236" stroke-width="2.2"/><path d="M165 42 L245 84" stroke="#b3332b" stroke-width="3"/>
+          <path d="M85 112 L48 146 M85 112 L122 146" stroke="#7a7468" stroke-width="1.8"/>
+          <path d="M245 112 L205 146" stroke="#7a7468" stroke-width="1.8"/><path d="M245 112 L285 146" stroke="#b3332b" stroke-width="3"/>
+          <rect x="102" y="10" width="126" height="32" rx="8" fill="#f3d9d3" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="165" y="31" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#b3332b">Top Hash #9a*</text>
+          <rect x="38" y="82" width="94" height="30" rx="7" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/>
+          <text x="85" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">ui/ (skip)</text>
+          <rect x="195" y="82" width="100" height="30" rx="7" fill="#f3d9d3" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="245" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">pay/ (đổi!)</text>
+          <rect x="20" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/><rect x="94" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/>
+          <rect x="176" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/>
+          <rect x="250" y="146" width="72" height="26" rx="6" fill="#f6e08f" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="286" y="163" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">pay.ts★</text>
+          <path d="M330 158 H374" stroke="#b3332b" stroke-width="2.6" marker-end="url(#ah)"/>
+          <rect x="382" y="14" width="206" height="168" rx="12" fill="#fffdf7" stroke="#3f6236" stroke-width="2.2"/>
+          <text x="485" y="38" text-anchor="middle" font-family="Pangolin" font-size="16.5" fill="#3f6236">Content-addressed Cache</text>
+          <rect x="396" y="52" width="178" height="34" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+          <text x="485" y="74" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">fn A (#4c1) → Dùng vector cũ ♻</text>
+          <rect x="396" y="94" width="178" height="34" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+          <text x="485" y="116" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">fn B (#8e2) → Dùng vector cũ ♻</text>
+          <rect x="396" y="136" width="178" height="34" rx="7" fill="#f6e08f" stroke="#b3332b" stroke-width="2"/>
+          <text x="485" y="158" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">fn C (#f9★) → Embed mới ⚡</text>
+        </svg>
+      </div>
+
+      <div class="box blue frag" data-f="3" style="padding:10px 15px;font-size:19.5px">
+        <b class="b">★ Cái hay nổi bật:</b> Bù trừ hoàn hảo giữa <b>ý nghĩa (Vector)</b> và <b>từ khóa (BM25)</b>; sửa 1 hàm chỉ embed lại đúng hàm đó nhờ <b>Merkle + Chunk Hash Cache</b> (Cursor còn thêm <i>SimHash</i> tái dùng index team).
+      </div>
+
+      <div class="box frag" data-f="3" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge b"><b>Cursor</b> (Merkle + Content Cache + Rerank)</span>
+          <span class="h-badge b"><b>Continue.dev</b> (<code>core/indexing/</code>)</span>
+          <span class="h-badge b"><b>Windsurf</b></span>
+          <span class="h-badge b"><b>Augment Code</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+<aside class="notes">§3 (1:25–2:25)
+Trường phái 2 là Semantic & Incremental Indexing, đại diện là Cursor và Continue.dev.
+Mục đích: tìm code theo ý nghĩa tự nhiên mà không cần nhớ tên hàm/biến, đồng thời cập nhật chỉ mục gần như tức thì.
+Cơ chế gồm 2 trụ cột:
+1) Semantic Indexing: AST-aware Chunking cắt trọn hàm/class; Vector Embedding đưa code cùng mục đích về gần nhau; Hybrid Retrieval chạy song song Vector Search + BM25 rồi qua Reranker lấy top 5–10 đoạn sát nhất.
+2) Incremental Indexing: Merkle Tree băm từ file lá lên Top Hash để chỉ đi xuống nhánh thay đổi, kết hợp Content-addressed Caching tra cứu theo hash từng chunk — hàm không đổi thì tái sử dụng vector cũ, chỉ embed đúng phần mới sửa.</aside>
+</section>
+
+<!-- 4 ─────────────────────────────────────────── -->
+<section class="slide" data-title="3. Agentic Search (Zero-indexing)" data-part="Phần 1 · 3. Agentic Search (2:25–3:20)">
+  <div class="secno orange">3/3</div>
+  <h1 class="t">Agentic Search · <span class="o">Zero-indexing (ReAct)</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:22px;flex:1;align-items:stretch">
+    <div class="col" style="width:655px;gap:10px">
+      <div class="term" style="flex:1;display:flex;flex-direction:column">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/repo — ReAct Loop (Claude Code / Codex CLI)</span></div>
+        <div class="term-body" style="flex:1">
+          <div><span class="m">$</span> claude</div>
+          <div class="y">&gt; fix lỗi token hết hạn ở luồng thanh toán<span class="term-cursor">▌</span></div>
+          <div class="frag cook" data-f="1">
+            <div class="cook-line" style="--d:0.20s"><span class="p">Thinking:</span> Định vị module auth &amp; tìm hàm verify…</div>
+            <div class="cook-line" style="--d:0.65s"><span class="b">Action 1:</span> <span class="tk">glob</span>("src/**/*auth*.ts") <span class="m">→ 6 files</span></div>
+            <div class="cook-line" style="--d:1.10s"><span class="b">Action 2:</span> <span class="tk">rg</span>("verifyToken") <span class="m">→ 14 matches (ms)</span></div>
+            <div class="cook-line" style="--d:1.55s"><span class="b">Action 3:</span> <span class="tk">read_file</span>(jwt.ts, L42–95) <span class="m">→ loại nhiễu</span></div>
+            <div class="cook-line" style="--d:2.00s"><span class="b">Action 4:</span> <span class="tk">LSP go-to-definition</span> <span class="m">(tsserver) → exact!</span></div>
+            <div class="cook-line" style="--d:2.40s"><span class="p">Diện rộng?</span> Tách <span class="tk">Explore Sub-agent</span> → trả bản tóm tắt</div>
+            <div class="cook-spin">✻ ReAct loop: Thinking → Action → Observation…</div>
+            <div class="cook-done">✔ Đủ ngữ cảnh sống · Mới 100% · 0 index</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box orange alt frag" data-f="2" style="padding:10px 15px;font-size:19.5px">
+        <b class="o">Luồng ReAct:</b> <code>Thinking → Action → Observation</code>: định vị <code>glob</code> → tìm <code>rg</code> → đọc hé <code>read_file</code> → loại nhiễu → nhảy tiếp bằng import / <code>LSP</code>. Diện rộng thì tách <b>Explore Sub-agent</b> lấy tóm tắt.
+      </div>
+
+      <div class="box frag" data-f="5" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge o"><b>Claude Code</b> (Zero-indexing)</span>
+          <span class="h-badge o"><b>OpenAI Codex CLI</b></span>
+          <span class="h-badge o"><b>OpenCode</b> (<code>rg</code> + <code>LSP</code>)</span>
+          <span class="h-badge o"><b>Gemini CLI</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col grow" style="gap:11px;justify-content:space-between">
+      <div class="box orange frag" data-f="1" style="padding:10px 15px;font-size:19.5px;flex:none">
+        <b class="o">Mục đích:</b> Loại bỏ hoàn toàn hạ tầng index trước; để agent tự suy luận &amp; truy vết theo thời gian thực như dev trên IDE, đảm bảo dữ liệu <b>mới 100%</b>.
+      </div>
+
+      <div class="box step-row frag" data-f="1">
+        <span class="num orange">1</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><path d="M8 10 h16 l4 5 h18 v22 H8 z" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/><text x="27" y="30" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5">*.ts</text></svg></div>
+        <div><h4><code>glob / ls</code></h4><p>Quét cây thư mục để định vị nhanh các module liên quan.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="2">
+        <span class="num orange">2</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="22" cy="20" r="10" fill="#fff" stroke="#262626" stroke-width="2"/><path d="M29 27 L43 39" stroke="#c97a2b" stroke-width="3" stroke-linecap="round"/><text x="22" y="24" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#b3332b">rg</text></svg></div>
+        <div><h4><code>ripgrep (rg)</code></h4><p>Tìm chính xác chuỗi, regex, thông báo lỗi ở <b>tốc độ mili-giây</b>.</p></div>
+      </div>
+
+      <div class="box step-row frag" data-f="3">
+        <span class="num orange">3</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="10" y="5" width="24" height="36" rx="3" fill="#efe8d8" stroke="#262626"/><rect x="12" y="15" width="20" height="12" rx="2" fill="#f6e08f" stroke="#c97a2b"/><text x="43" y="26" text-anchor="middle" font-size="9" font-family="JetBrains Mono">L42</text></svg></div>
+        <div><h4><code>read_file</code> (Partial Read)</h4><p>Chỉ đọc hé đúng dải dòng cần thiết thay vì nạp cả file dài hàng nghìn dòng.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="4">
+        <span class="num orange">4</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="4" y="11" width="16" height="22" rx="3" fill="#faebd2" stroke="#c97a2b"/><rect x="34" y="11" width="16" height="22" rx="3" fill="#dfe6d2" stroke="#3f6236"/><path d="M21 22 H32" stroke="#3f6236" stroke-width="2.2" marker-end="url(#ahg)"/></svg></div>
+        <div><h4><code>LSP</code> (Headless Language Client)</h4><p>Hỏi <code>tsserver / Roslyn / Pyright</code> để <b>go-to-definition</b> &amp; <b>find-references</b> chuẩn trình biên dịch.</p></div>
+      </div>
+
+      <div class="box green frag" data-f="5" style="padding:10px 15px;font-size:19.5px;flex:none">
+        <b class="g">★ Cái hay nổi bật:</b> Xóa sổ <i>silent staleness</i> (code mới 100%), zero hạ tầng DB, và tách <b>Explore Sub-agent</b> giúp ngữ cảnh chính không bị phình to khi lục soát rộng.
+      </div>
+    </div>
+  </div>
+<aside class="notes">§4 (2:25–3:20)
+Trường phái 3 là Agentic Search (Zero-indexing), đại diện là Claude Code và OpenAI Codex CLI.
+Mục đích: loại bỏ hoàn toàn hạ tầng lập chỉ mục trước, dữ liệu luôn mới 100%.
+Bộ 4 công cụ cốt lõi: glob/ls định vị module; ripgrep (rg) tìm chuỗi/regex tốc độ mili-giây; read_file đọc từng phần theo dải dòng; và đặc biệt là LSP — harness đóng vai trò headless Language Client hỏi trực tiếp tsserver, Roslyn hay Pyright để go-to-definition và find-references chuẩn mức trình biên dịch.
+Luồng hoạt động theo vòng lặp ReAct (Thinking → Action → Observation), tự kiểm chứng loại nhiễu; khi cần lục soát diện rộng sẽ tách Explore Sub-agent chạy riêng rồi chỉ nhận về bản tóm tắt cuối cùng.</aside>
+</section>
+
+<!-- 5 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Tổng kết &amp; Sang Phần 2" data-part="Phần 1 · Tổng kết &amp; Cầu nối (3:20–3:55)">
+  <div class="secno">TỔNG KẾT</div>
+  <h1 class="t">So sánh &amp; <span class="g">Cầu nối sang Phần 2</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <table class="t mt" style="font-size:20.5px">
+    <tr>
+      <th style="width:23%">Trường phái</th>
+      <th style="width:36%">Điểm trọng tâm nổi bật</th>
+      <th style="width:21%">Đánh đổi (Trade-off)</th>
+      <th style="width:20%">Coding Harness</th>
+    </tr>
+    <tr class="frag" data-f="1">
+      <td><b class="g">① Structural (AST Map)</b><br><small class="m">GLR · S-expr · IDF · PPR</small></td>
+      <td>Nén chữ ký vừa trần <b>1K–4K token</b> (Binary Search <code>log₂ N</code>), lược thân hàm <code>⋮</code></td>
+      <td>Yếu khi hỏi theo mô tả ngữ nghĩa mơ hồ</td>
+      <td><b>Aider</b> · Cline · Cody</td>
+    </tr>
+    <tr class="frag" data-f="2">
+      <td><b class="b">② Semantic + Incr.</b><br><small class="m">Hybrid + Merkle + Cache</small></td>
+      <td>Vector + BM25 + <b>Reranker</b>; sync <b>Merkle</b> &amp; <b>Content-addressed Cache</b> tái dùng vector</td>
+      <td>Hạ tầng nặng (Embedding, Vector DB, Reranker)</td>
+      <td><b>Cursor</b> · <b>Continue.dev</b> · Windsurf</td>
+    </tr>
+    <tr class="frag" data-f="3">
+      <td><b class="o">③ Agentic Search</b><br><small class="m">ReAct · rg · LSP · Sub-agent</small></td>
+      <td><b>Zero-indexing</b>, mới <b>100%</b>, <code>LSP</code> chuẩn compiler, tách <b>Explore Sub-agent</b></td>
+      <td>Tốn độ trễ nhiều vòng gọi tool (ReAct)</td>
+      <td><b>Claude Code</b> · <b>Codex CLI</b> · OpenCode</td>
+    </tr>
+  </table>
+
+  <div class="box green mt frag" data-f="4" style="padding:14px 22px;font-size:23.5px">
+    <b class="g">🧩 Kiến trúc Hybrid thực tế:</b>
+    Dùng <b>Repo Map / Semantic</b> để khoanh vùng nhanh → dùng <b><code>ripgrep</code> + <code>LSP</code></b> để chốt chính xác 5–10 đoạn code sống trước khi sửa.
+  </div>
+
+  <div class="chot big frag" data-f="5" style="font-size:27px">
+    <b>Phần 2:</b> Đã có 5–10 file đúng → Sắp xếp thế nào để tối ưu <b>Token Budget</b>, <b>Project Rules</b> &amp; <b>Prompt Caching</b>?
+  </div>
+<aside class="notes">§5 (3:20–3:55)
+Tóm lại, ba trường phái giải quyết 3 bài toán bổ trợ nhau:
+- Structural (Aider) cho bản đồ chữ ký siêu gọn nhờ IDF, PPR và Binary Search.
+- Semantic + Incremental (Cursor, Continue.dev) kết hợp Hybrid Retrieval với Merkle Tree và Content-addressed Cache.
+- Agentic Search (Claude Code, Codex CLI) vận hành theo vòng lặp ReAct, dùng LSP và Explore Sub-agent để đảm bảo mới 100%.
+Khi Phần 1 đã lấy được đúng 5–10 file rồi, xin mời bạn tiếp theo trình bày Phần 2 về Context Assembly & Prompt Caching.</aside>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- PHẦN 2: CONTEXT ASSEMBLY & PROMPT CACHING                         -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+
+<!-- 6 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Tổng quan Phần 2" data-part="Phần 2 · Context Assembly &amp; Caching">
+  <div class="secno blue">PHẦN 2</div>
+  <h1 class="t">Context Assembly &amp; <span class="b">Prompt Caching</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Đưa đúng thông tin vào model · tái sử dụng phần prompt ổn định giữa các request</p>
+
+  <div class="box green mt" style="padding:10px 18px;font-size:21.5px">
+    <b class="g">🔗 Cầu nối từ Phần 1:</b> Sau khi đã lọc ra <b>5–10 file liên quan</b>, harness cần đóng gói chúng cùng rules, tools và lịch sử vào mỗi request mà vẫn kiểm soát được chi phí và độ trễ.
+  </div>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <div class="box blue col grow frag" data-f="1" style="padding:18px 22px;justify-content:space-between">
+      <div>
+        <div class="row mid" style="gap:12px">
+          <span class="num blue">01</span>
+          <h3 style="font-size:31px" class="b">Context Assembly</h3>
+        </div>
+        <p style="margin:10px 0 0;font-size:23px">Quy trình <b>chọn lọc</b> và <b>sắp xếp</b> thông tin cần thiết cho mỗi request gửi tới model.</p>
+      </div>
+      <svg viewBox="0 0 600 160" width="100%" height="150" class="sketch">
+        <rect x="8" y="20" width="150" height="44" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.2"/>
+        <text x="83" y="47" text-anchor="middle" font-family="Patrick Hand" font-size="18">Rules · Tools</text>
+        <rect x="8" y="76" width="150" height="44" rx="10" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.2"/>
+        <text x="83" y="103" text-anchor="middle" font-family="Patrick Hand" font-size="18">5–10 Files (P1)</text>
+        <path d="M164 42 L245 72 M164 98 L245 84" stroke="#3b5f8a" stroke-width="2.5" marker-end="url(#ahb)"/>
+        <rect x="252" y="34" width="146" height="84" rx="14" fill="#fffdf7" stroke="#262626" stroke-width="2.4"/>
+        <text x="325" y="70" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#3b5f8a">Chọn &amp; Xếp</text>
+        <text x="325" y="98" text-anchor="middle" font-family="Patrick Hand" font-size="18" fill="#4a4a4a">Theo Token Budget</text>
+        <path d="M404 76 H448" stroke="#3b5f8a" stroke-width="2.6" marker-end="url(#ahb)"/>
+        <rect x="454" y="36" width="136" height="80" rx="12" fill="#f6e08f" stroke="#262626" stroke-width="2.4"/>
+        <text x="522" y="72" text-anchor="middle" font-family="Pangolin" font-size="20">Request gọn</text>
+        <text x="522" y="98" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#3f6236">Đúng trọng tâm</text>
+      </svg>
+      <div class="pill" style="align-self:flex-start">✔ Trả lời câu hỏi: <b>Đưa gì vào?</b></div>
+    </div>
+
+    <div class="box green alt col grow frag" data-f="2" style="padding:18px 22px;justify-content:space-between">
+      <div>
+        <div class="row mid" style="gap:12px">
+          <span class="num">02</span>
+          <h3 style="font-size:31px" class="g">Prompt Caching</h3>
+        </div>
+        <p style="margin:10px 0 0;font-size:23px">Cơ chế <b>lưu &amp; tái sử dụng</b> kết quả tính toán (KV cache) của phần prefix lặp lại giữa các request.</p>
+      </div>
+      <svg viewBox="0 0 600 160" width="100%" height="150" class="sketch">
+        <rect x="8" y="18" width="192" height="48" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.2"/>
+        <text x="104" y="47" text-anchor="middle" font-family="Patrick Hand" font-size="17.5">Req 1: Prefix ổn định</text>
+        <path d="M206 42 H260" stroke="#3f6236" stroke-width="2.4" marker-end="url(#ahg)"/>
+        <rect x="266" y="18" width="324" height="48" rx="10" fill="#faebd2" stroke="#c97a2b" stroke-width="2.2"/>
+        <text x="428" y="47" text-anchor="middle" font-family="Patrick Hand" font-size="17.5">Tính toán &amp; ghi KV Cache</text>
+
+        <rect x="8" y="88" width="192" height="48" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.2"/>
+        <text x="104" y="117" text-anchor="middle" font-family="Patrick Hand" font-size="17.5">Req 2: Khớp Prefix</text>
+        <path d="M206 112 H260" stroke="#3f6236" stroke-width="2.4" marker-end="url(#ahg)"/>
+        <rect x="266" y="88" width="324" height="48" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+        <text x="428" y="117" text-anchor="middle" font-family="Pangolin" font-size="16.5" fill="#3f6236">⚡ Đọc lại KV Cache · chỉ tính phần mới</text>
+      </svg>
+      <div class="pill" style="align-self:flex-start">✔ Trả lời câu hỏi: <b>Phần nào không phải tính lại?</b></div>
+    </div>
+  </div>
+
+  <div class="chot frag" data-f="3">Assembly quyết định <b>đưa gì vào</b>; Prompt Caching tối ưu <b>phần nào được tái sử dụng</b> — bổ trợ nhau nhưng là hai việc khác nhau.</div>
+  <div class="src-bar">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank" rel="noopener">Anthropic — Context windows</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI — Prompt caching</a></div>
+<aside class="notes">Khoảng 30 giây. Giới thiệu hai bước liên quan: Context Assembly chọn và sắp xếp nội dung gửi cho model; Prompt Caching giúp tái sử dụng phần prefix ổn định giữa các request. Chúng bổ trợ nhau nhưng không phải cùng một việc.</aside>
+</section>
+
+<!-- 7 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Thành phần Context Window" data-part="Phần 2 · Context Assembly &amp; Caching">
+  <div class="secno blue">P2 · 1/4</div>
+  <h1 class="t">01 · Những gì được lắp vào <span class="b">Context</span>?</h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Minh họa các thành phần trong một request; cách đóng gói chính xác tùy API và sản phẩm.</p>
+
+  <div class="mt frag" data-f="1">
+    <svg viewBox="0 0 1440 202" width="100%" height="198" class="sketch">
+      <rect x="6" y="6" width="1428" height="190" rx="18" fill="#efe8d8" stroke="#262626" stroke-width="2.6"/>
+      <text x="28" y="36" font-family="Pangolin" font-size="22" fill="#3b5f8a">CONTEXT WINDOW · WORKING MEMORY</text>
+
+      <rect x="26" y="54" width="248" height="114" rx="13" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+      <text x="150" y="96" text-anchor="middle" font-family="Pangolin" font-size="21">System / Developer</text>
+      <text x="150" y="128" text-anchor="middle" font-family="Patrick Hand" font-size="18.5" fill="#4a4a4a">instructions + project rules</text>
+
+      <text x="292" y="118" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#4a4a4a">+</text>
+
+      <rect x="310" y="54" width="248" height="114" rx="13" fill="#cbd9b8" stroke="#3f6236" stroke-width="2.4"/>
+      <text x="434" y="96" text-anchor="middle" font-family="Pangolin" font-size="21">Tool definitions</text>
+      <text x="434" y="128" text-anchor="middle" font-family="Patrick Hand" font-size="18.5" fill="#4a4a4a">schemas &amp; mô tả tool</text>
+
+      <text x="576" y="118" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#4a4a4a">+</text>
+
+      <rect x="594" y="54" width="256" height="114" rx="13" fill="#faebd2" stroke="#c97a2b" stroke-width="2.4"/>
+      <text x="722" y="96" text-anchor="middle" font-family="Pangolin" font-size="21">Yêu cầu + Lịch sử</text>
+      <text x="722" y="128" text-anchor="middle" font-family="Patrick Hand" font-size="18.5" fill="#4a4a4a">current request + history</text>
+
+      <text x="868" y="118" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#4a4a4a">+</text>
+
+      <rect x="886" y="54" width="256" height="114" rx="13" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.4"/>
+      <text x="1014" y="96" text-anchor="middle" font-family="Pangolin" font-size="21">Files / Docs + Tools</text>
+      <text x="1014" y="128" text-anchor="middle" font-family="Patrick Hand" font-size="18.5" fill="#4a4a4a">code truy xuất + tool results</text>
+
+      <text x="1160" y="118" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#4a4a4a">+</text>
+
+      <rect x="1178" y="54" width="236" height="114" rx="13" fill="#f6e08f" stroke="#b3332b" stroke-width="2.4"/>
+      <text x="1296" y="96" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#b3332b">Generated output</text>
+      <text x="1296" y="128" text-anchor="middle" font-family="Patrick Hand" font-size="18.5" fill="#4a4a4a">cũng dùng dung lượng window</text>
+    </svg>
+  </div>
+
+  <div class="grid2 mt frag" data-f="2">
+    <div class="box green" style="padding:14px 18px">
+      <div class="tag green" style="font-size:20px">Claude API</div>
+      <ul class="clean mt" style="font-size:21px">
+        <li class="ck"><code>system</code> + <code>messages</code> (user, assistant, tool results).</li>
+        <li class="ck">Tools, files/images và generated output đều tính chung giới hạn.</li>
+      </ul>
+    </div>
+    <div class="box blue alt" style="padding:14px 18px">
+      <div class="tag blue" style="font-size:20px">OpenAI API · ChatGPT models</div>
+      <ul class="clean mt" style="font-size:21px">
+        <li class="ck"><code>instructions</code>, <code>input</code>/history và tool definitions.</li>
+        <li class="ck">Tool calls và kết quả trả về được nối tiếp vào bước model sau.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box orange alt mt frag" data-f="3" style="padding:11px 18px;font-size:21px">
+    <b class="o">📏 Project Rules &amp; Token Budget:</b> Tự động nạp rules theo phạm vi (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.cursor/rules</code> — chỉ tải cho module đang sửa). Phân bổ ngân sách cho hướng dẫn, bằng chứng liên quan, lịch sử và <b>dự trữ chỗ cho output</b>; không có tỷ lệ cố định cho mọi tác vụ.
+  </div>
+
+  <div class="chot frag" data-f="3">Context window là <b>working memory hữu hạn</b> — mỗi file hay log đọc thêm đều cạnh tranh chỗ với output.</div>
+  <div class="src-bar">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank" rel="noopener">Context windows</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Explore the context window</a> · <a href="https://developers.openai.com/api/docs/guides/conversation-state" target="_blank" rel="noopener">Conversation state</a> · <a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">Function calling</a></div>
+<aside class="notes">Context window là working memory của mô hình. Trong đó có thể có system hoặc developer instructions, quy tắc dự án, mô tả tools, yêu cầu hiện tại, lịch sử hội thoại, file hoặc tài liệu đã truy xuất và kết quả từ tools. Phần output mô hình tạo ra cũng có thể dùng dung lượng của context window.
+Tài liệu Claude mô tả system, messages, tool definitions và tool results cùng đóng góp vào context. Trong OpenAI Responses API, ứng dụng có thể gửi instructions, input và lịch sử; nếu mô hình gọi tool, định nghĩa tool, tool call và kết quả được đưa vào các bước tiếp theo. Đây là ví dụ theo tài liệu API, không phải khẳng định giao diện ChatGPT hiển thị toàn bộ cấu trúc nội bộ.
+Khi phân bổ token, tính cả phần hướng dẫn, bằng chứng liên quan và lịch sử; dành chỗ cho câu trả lời dự kiến. Không có một tỷ lệ cố định phù hợp mọi tác vụ.</aside>
+</section>
+
+<!-- 8 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Context Rot vs Overflow" data-part="Phần 2 · Context Assembly &amp; Caching">
+  <div class="secno blue">P2 · 2/4</div>
+  <h1 class="t">02 · Khi context lớn dần: <span class="r">2 vấn đề khác nhau</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <div class="box orange col grow frag" data-f="1" style="padding:18px 22px;justify-content:space-between">
+      <div>
+        <div class="tag orange" style="font-size:21px">① Context Rot · Vấn đề chất lượng</div>
+        <p style="margin:10px 0 0;font-size:22.5px">Context dài hoặc chứa nhiều nhiễu làm giảm khả năng dùng đúng thông tin — <b>ngay cả khi chưa đầy</b>.</p>
+      </div>
+      <svg viewBox="0 0 640 220" width="100%" height="215" class="sketch">
+        <rect x="8" y="10" width="624" height="198" rx="16" fill="#fffdf7" stroke="#4a4a4a" stroke-width="2.4"/>
+        <rect x="28" y="54" width="154" height="106" rx="12" fill="#dfe6d2" stroke="#3f6236" stroke-width="3"/>
+        <text x="105" y="100" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#3f6236">Tín hiệu</text>
+        <text x="105" y="128" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#3f6236">liên quan ✔</text>
+        <text x="206" y="114" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#4a4a4a">+</text>
+        <text x="424" y="42" text-anchor="middle" font-family="Patrick Hand" font-size="19" fill="#7a7468">lịch sử cũ &amp; output lặp gây nhiễu</text>
+        <rect x="234" y="56" width="118" height="48" rx="9" fill="#efe8d8" stroke="#9d947f" stroke-width="2"/>
+        <text x="293" y="86" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#625e55">old file</text>
+        <rect x="366" y="64" width="128" height="48" rx="9" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/>
+        <text x="430" y="94" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#7a4510">log thừa</text>
+        <rect x="506" y="54" width="108" height="48" rx="9" fill="#efe8d8" stroke="#9d947f" stroke-width="2"/>
+        <text x="560" y="84" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#625e55">nhiễu</text>
+        <rect x="256" y="126" width="136" height="48" rx="9" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/>
+        <text x="324" y="156" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#7a4510">stdout lặp</text>
+        <rect x="412" y="132" width="170" height="48" rx="9" fill="#efe8d8" stroke="#9d947f" stroke-width="2"/>
+        <text x="497" y="162" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#625e55">rules ngoài scope</text>
+      </svg>
+      <div class="box" style="background:#fffdf7;padding:10px 14px;font-size:21px">
+        <b class="o">Hành động:</b> Tuyển chọn kỹ, nạp rules theo phạm vi, ưu tiên bằng chứng trực tiếp.
+      </div>
+    </div>
+
+    <div class="box red alt col grow frag" data-f="2" style="padding:18px 22px;justify-content:space-between">
+      <div>
+        <div class="tag red" style="font-size:21px">② Context Overflow · Vấn đề dung lượng</div>
+        <p style="margin:10px 0 0;font-size:22.5px">Tổng <b>Input + Output dự kiến</b> vượt giới hạn xử lý của model → lỗi hoặc buộc cắt bớt.</p>
+      </div>
+      <svg viewBox="0 0 640 220" width="100%" height="215" class="sketch">
+        <rect x="8" y="10" width="624" height="198" rx="16" fill="#fffdf7" stroke="#4a4a4a" stroke-width="2.4"/>
+        <text x="30" y="64" font-family="Pangolin" font-size="21">Input</text>
+        <rect x="115" y="34" width="335" height="46" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.2"/>
+        <text x="282" y="63" text-anchor="middle" font-family="Patrick Hand" font-size="19">messages + tools + files</text>
+        <rect x="450" y="34" width="154" height="46" rx="10" fill="#f3d9d3" stroke="#b3332b" stroke-width="2.4" stroke-dasharray="6 4"/>
+        <text x="527" y="63" text-anchor="middle" font-family="Pangolin" font-size="19" fill="#b3332b">OVERFLOW!</text>
+
+        <line x1="450" y1="20" x2="450" y2="178" stroke="#b3332b" stroke-width="3.5" stroke-dasharray="8 6"/>
+        <text x="462" y="182" font-family="Pangolin" font-size="19" fill="#b3332b">Model limit</text>
+
+        <text x="30" y="128" font-family="Pangolin" font-size="21">Output</text>
+        <rect x="115" y="98" width="280" height="44" rx="10" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+        <text x="255" y="126" text-anchor="middle" font-family="Patrick Hand" font-size="18.5">dung lượng dự trữ để sinh trả lời</text>
+
+        <text x="30" y="182" font-family="Patrick Hand" font-size="19" fill="#4a4a4a">Ngân sách Input + Output</text>
+        <path d="M235 176 H440" stroke="#262626" stroke-width="2.6" marker-end="url(#ah)"/>
+      </svg>
+      <div class="box" style="background:#fffdf7;padding:10px 14px;font-size:21px">
+        <b class="r">Hành động:</b> Giảm input thừa, rút gọn lịch sử, luôn chừa dung lượng cho output.
+      </div>
+    </div>
+  </div>
+
+  <div class="chot frag" data-f="3"><b>Context Rot</b> cần tuyển chọn thông tin đúng · <b>Context Overflow</b> cần kiểm soát dung lượng.</div>
+  <div class="src-bar">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank" rel="noopener">Context windows — context rot and capacity limits</a> · <a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Explore the context window</a></div>
+<aside class="notes">Hai vấn đề này không giống nhau. Context Rot là vấn đề chất lượng: khi context dài hoặc chứa nhiều nội dung nhiễu, mô hình có thể khó tập trung và nhớ đúng thông tin liên quan, dù chưa vượt giới hạn.
+Context Overflow là vấn đề dung lượng: input cộng với output dự kiến vượt cửa sổ context của model. Khi gần giới hạn, cần bỏ dữ liệu không cần, rút gọn lịch sử hoặc giảm phần output dành trước. Tóm lại: Rot cần tuyển chọn thông tin; Overflow cần kiểm soát dung lượng.</aside>
+</section>
+
+<!-- 9 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Vì sao Prompt Caching" data-part="Phần 2 · Context Assembly &amp; Caching">
+  <div class="secno blue">P2 · 3/4</div>
+  <h1 class="t">03 · Vì sao cần <span class="g">Prompt Caching</span>?</h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Các request lặp lại dùng chung instructions, tools &amp; tài liệu nền → lưu <b>KV state</b> của prefix ổn định để tránh tính lại.</p>
+
+  <div class="box mt frag" data-f="1" style="padding:12px 16px;background:#fffdf7">
+    <svg viewBox="0 0 1440 278" width="100%" height="266" class="sketch">
+      <!-- Request 1 -->
+      <text x="16" y="72" font-family="Pangolin" font-size="22">Request 1</text>
+      <rect x="148" y="28" width="560" height="74" rx="14" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.6"/>
+      <text x="428" y="60" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#3f6236">Stable Prefix (ít đổi)</text>
+      <text x="428" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="15" fill="#262626">System Prompt · Tools · Rules / Repo Map</text>
+
+      <line x1="734" y1="16" x2="734" y2="112" stroke="#c97a2b" stroke-width="4" stroke-dasharray="8 6"/>
+      <text x="734" y="14" text-anchor="middle" font-family="Patrick Hand" font-size="17" fill="#c97a2b">breakpoint</text>
+
+      <rect x="760" y="28" width="246" height="74" rx="14" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+      <text x="883" y="72" text-anchor="middle" font-family="Pangolin" font-size="21">Câu hỏi A</text>
+
+      <path d="M1020 65 H1066" stroke="#262626" stroke-width="2.6" marker-end="url(#ah)"/>
+
+      <rect x="1076" y="28" width="346" height="74" rx="14" fill="#faebd2" stroke="#c97a2b" stroke-width="2.2"/>
+      <text x="1249" y="60" text-anchor="middle" font-family="Pangolin" font-size="20" fill="#c97a2b">Tính toán Prefix</text>
+      <text x="1249" y="86" text-anchor="middle" font-family="Patrick Hand" font-size="19">&amp; ghi KV Cache</text>
+
+      <!-- Request 2 -->
+      <text x="16" y="176" font-family="Pangolin" font-size="22" fill="#3f6236">Request 2</text>
+      <rect x="148" y="132" width="560" height="74" rx="14" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.6"/>
+      <text x="428" y="164" text-anchor="middle" font-family="Pangolin" font-size="21" fill="#3f6236">Cùng Stable Prefix (khớp 100%)</text>
+      <text x="428" y="190" text-anchor="middle" font-family="JetBrains Mono" font-size="15" fill="#262626">Phải giữ nguyên thứ tự &amp; nội dung đủ điều kiện</text>
+
+      <line x1="734" y1="122" x2="734" y2="216" stroke="#c97a2b" stroke-width="4" stroke-dasharray="8 6"/>
+
+      <rect x="760" y="132" width="246" height="74" rx="14" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+      <text x="883" y="176" text-anchor="middle" font-family="Pangolin" font-size="21">Câu hỏi B</text>
+
+      <path d="M1020 169 H1066" stroke="#3f6236" stroke-width="2.8" marker-end="url(#ahg)"/>
+
+      <rect x="1076" y="132" width="346" height="74" rx="14" fill="#cbd9b8" stroke="#3f6236" stroke-width="2.6"/>
+      <text x="1249" y="164" text-anchor="middle" font-family="Pangolin" font-size="20" fill="#3f6236">⚡ Đọc lại KV Cache</text>
+      <text x="1249" y="190" text-anchor="middle" font-family="Patrick Hand" font-size="19">Chỉ tính phần suffix mới</text>
+
+      <!-- Ordering strip -->
+      <rect x="148" y="226" width="1274" height="42" rx="10" fill="#efe8d8" stroke="#7a7468" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <text x="785" y="253" text-anchor="middle" font-family="Patrick Hand" font-size="20" fill="#262626">
+        📐 Thứ tự vàng: <tspan font-family="JetBrains Mono" font-size="16" fill="#3f6236">System Prompt → Tools → Rules / Repo Map → Hội thoại</tspan>  ·  Chèn dữ liệu động lên đầu = <tspan fill="#b3332b" font-weight="700">Cache Miss ✘</tspan>
+      </text>
+    </svg>
+  </div>
+
+  <div class="grid3 mt frag" data-f="2">
+    <div class="box" style="padding:12px 16px">
+      <div class="row mid" style="gap:10px"><span class="num blue">1</span><h3 style="font-size:26px">Prefix</h3></div>
+      <p style="margin:6px 0 0;font-size:20.5px">Phần mở đầu không đổi của prompt đã render; chỉ cần lệch vị trí hay ký tự là mất khớp.</p>
+    </div>
+    <div class="box green alt" style="padding:12px 16px">
+      <div class="row mid" style="gap:10px"><span class="num">2</span><h3 style="font-size:26px">Cache state</h3></div>
+      <p style="margin:6px 0 0;font-size:20.5px">KV tensors được lưu tạm, phụ thuộc ngưỡng token tối thiểu, TTL và quy tắc từng provider.</p>
+    </div>
+    <div class="box orange" style="padding:12px 16px">
+      <div class="row mid" style="gap:10px"><span class="num orange">3</span><h3 style="font-size:26px">Breakpoint + suffix</h3></div>
+      <p style="margin:6px 0 0;font-size:20.5px">Xác định ranh giới tái sử dụng; câu hỏi hoặc tool result mới ở phía sau vẫn phải xử lý.</p>
+    </div>
+  </div>
+
+  <div class="chot frag" data-f="3">Xếp <b>phần ổn định trước</b>, phần động sau — một thay đổi nhỏ ở đầu prompt sẽ phá vỡ toàn bộ cache phía sau.</div>
+  <div class="src-bar">Nguồn: <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI: Prompt caching — prefix reuse and breakpoints</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic: Prompt caching</a></div>
+<aside class="notes">Các request lặp lại thường chứa cùng instructions, tool definitions và tài liệu nền. Nếu phải tính lại toàn bộ prefix chung ở mỗi request, sẽ lặp lại công việc. Prompt caching lưu trạng thái trung gian KV của prefix đủ điều kiện.
+Trong hình, request đầu xử lý prefix ổn định và ghi cache. Request sau gửi lại prefix đó cùng một câu hỏi mới. Nếu phần prefix khớp và đáp ứng điều kiện của provider, hệ thống có thể đọc lại KV cache rồi xử lý phần mới. Prefix, cache state, breakpoint và suffix là các phần giúp giải thích luồng; cách bật và điều kiện cụ thể không giống nhau giữa các API.</aside>
+</section>
+
+<!-- 10 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Claude &amp; OpenAI thực tế" data-part="Phần 2 · Context Assembly &amp; Caching">
+  <div class="secno blue">P2 · 4/4</div>
+  <h1 class="t">04 · Claude &amp; OpenAI: <span class="b">Cache theo cách nào?</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt2" style="gap:26px;flex:1;align-items:stretch">
+    <div class="box orange col grow frag" data-f="1" style="padding:20px 24px">
+      <div class="tag orange" style="font-size:23px">Claude API (Anthropic)</div>
+      <ul class="clean mt" style="font-size:23.5px;line-height:1.45">
+        <li class="ck" style="margin:10px 0">Bật automatic caching qua <code>cache_control</code>, hoặc đặt <b>breakpoint tường minh</b> trên block.</li>
+        <li class="ck" style="margin:10px 0">Đặt breakpoint ngay sau phần dài, ổn định và được dùng lại nhiều lần.</li>
+        <li class="ck" style="margin:10px 0">Trường <code>usage</code> tách bạch token <b>cache creation</b> (ghi) và <b>cache read</b> (đọc).</li>
+      </ul>
+    </div>
+
+    <div class="box blue alt col grow frag" data-f="2" style="padding:20px 24px">
+      <div class="tag blue" style="font-size:23px">OpenAI API · ChatGPT models</div>
+      <ul class="clean mt" style="font-size:23.5px;line-height:1.45">
+        <li class="ck" style="margin:10px 0">Prompt caching <b>bật tự động</b> trên các model được hỗ trợ.</li>
+        <li class="ck" style="margin:10px 0">Toàn bộ rendered prefix đủ điều kiện phải khớp; thay đổi <b>tool / schema</b> và <b>thứ tự</b> cũng làm miss cache.</li>
+        <li class="ck" style="margin:10px 0">Theo dõi cache reads qua <code>usage.input_tokens_details.cached_tokens</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box red dash mt frag" data-f="3" style="padding:14px 20px;font-size:22px;margin-bottom:14px">
+    <b class="r">⚠️ Lưu ý thực tế:</b> Tài liệu mô tả hành vi ở cấp API (giao diện ChatGPT có thể tự quản lý prompt nội bộ). <b>Caching giúp giảm tính toán &amp; chi phí lặp — KHÔNG làm giảm số token chiếm trong Context Window!</b>
+  </div>
+
+  <div class="chot big frag" data-f="4" style="margin-top:0">
+    <b>Phần 3:</b> Dù assembly &amp; caching tối ưu, phiên làm việc dài vẫn đầy dần → <b>Quản lý động &amp; Nén context</b> thế nào?
+  </div>
+  <div class="src-bar">Nguồn: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic: Prompt caching</a> · <a href="https://developers.openai.com/api/docs/guides/prompt-caching" target="_blank" rel="noopener">OpenAI: Prompt caching</a></div>
+<aside class="notes">Với Claude API, tài liệu hướng dẫn bật caching tự động bằng cache_control hoặc đặt breakpoint tường minh trên block. Usage có thể phân biệt token ghi cache và token đọc cache.
+Với OpenAI API trên các model được hỗ trợ, prompt caching bật tự động. Prefix được render phải khớp để tái sử dụng; thay đổi tool schema hoặc thứ tự có thể ảnh hưởng việc khớp. Có thể kiểm tra cached tokens trong usage.
+Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ cách ứng dụng ChatGPT quản lý prompt nội bộ; và cache giúp tránh tính toán lặp, chứ không làm nội dung cache biến mất khỏi context window.</aside>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- PHẦN 3: DYNAMIC CONTEXT MANAGEMENT & COMPACTION                   -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+
+<!-- 11 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Bối cảnh &amp; Vấn đề Phần 3" data-part="Phần 3 · Dynamic Context &amp; Compaction">
+  <div class="secno orange">PHẦN 3</div>
+  <h1 class="t">Dynamic Context &amp; <span class="o">Compaction</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Khi coding agent hoạt động qua hàng chục bước, context tích lũy liên tục và khó kiểm soát hơn.</p>
+
+  <div class="row mid jc mt frag" data-f="1" style="gap:12px">
+    <div class="loop-box">Đọc code</div>
+    <span style="font-size:32px;color:var(--green)">→</span>
+    <div class="loop-box alt">Sửa code</div>
+    <span style="font-size:32px;color:var(--green)">→</span>
+    <div class="loop-box">Chạy test</div>
+    <span style="font-size:32px;color:var(--green)">→</span>
+    <div class="loop-box alt">Phân tích lỗi</div>
+    <span class="pill" style="border-color:var(--green);color:var(--green);font-size:21px;padding:4px 14px">↻ Lặp lại</span>
+  </div>
+
+  <div class="box mt frag" data-f="2" style="padding:28px 18px 16px;background:#fffdf7">
+    <div class="col" style="gap:12px;position:relative">
+      <div class="track-row">
+        <div style="font-size:21px"><b>Bước đầu</b></div>
+        <div class="track-bar">
+          <span class="chunk-pill g" style="width:120px">Mục tiêu</span>
+          <span class="chunk-pill n" style="width:110px">Code</span>
+          <span class="chunk-pill b" style="width:115px">Test</span>
+          <span style="position:absolute;right:8%;top:-8px;bottom:-8px;border-left:3px dashed var(--red)"></span>
+          <span style="position:absolute;right:1.5%;top:-26px;font-size:17px;color:var(--red)">Giới hạn</span>
+        </div>
+      </div>
+      <div class="track-row">
+        <div style="font-size:21px"><b>Sau nhiều bước</b></div>
+        <div class="track-bar">
+          <span class="chunk-pill g" style="width:120px">Mục tiêu</span>
+          <span class="chunk-pill n" style="width:105px">Code</span>
+          <span class="chunk-pill n" style="width:95px">Log</span>
+          <span class="chunk-pill n" style="width:95px">Diff</span>
+          <span class="chunk-pill n" style="width:95px">Test</span>
+          <span class="chunk-pill b" style="width:125px">Lỗi mới</span>
+          <span style="position:absolute;right:8%;top:-8px;bottom:-8px;border-left:3px dashed var(--red)"></span>
+        </div>
+      </div>
+      <div class="track-row">
+        <div style="font-size:21px"><b>Session dài</b></div>
+        <div class="track-bar">
+          <span class="chunk-pill g" style="width:120px">Mục tiêu</span>
+          <span class="chunk-pill n" style="width:95px">Code</span>
+          <span class="chunk-pill n" style="width:88px">Log</span>
+          <span class="chunk-pill n" style="width:88px">Diff</span>
+          <span class="chunk-pill n" style="width:88px">Test</span>
+          <span class="chunk-pill n" style="width:88px">Log</span>
+          <span class="chunk-pill n" style="width:88px">Fix</span>
+          <span class="chunk-pill b" style="width:130px">Test mới</span>
+          <span style="position:absolute;right:8%;top:-8px;bottom:-8px;border-left:3px dashed var(--red)"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt2 frag" data-f="3" style="gap:20px">
+    <div class="box red grow" style="padding:16px 20px">
+      <b class="r">Context overflow:</b> Input vượt quá dung lượng context cho phép của model.
+    </div>
+    <div class="box orange alt grow" style="padding:16px 20px">
+      <b class="o">Context rot:</b> Khả năng khai thác thông tin quan trọng suy giảm, ngay cả khi chưa đầy. <small class="m">(Chroma 2025 · Lost in the Middle 2023)</small>
+    </div>
+  </div>
+
+  <div class="chot frag" data-f="4"><b>Bài toán cốt lõi:</b> Làm sao thu gọn context trong session dài mà vẫn giữ đủ thông tin để agent hoàn thành mục tiêu ban đầu?</div>
+  <div class="src-bar">Nguồn: <a href="https://www.trychroma.com/research/context-rot" target="_blank" rel="noopener">Chroma — Context Rot</a> · <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Lost in the Middle</a> · <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic — Context engineering</a></div>
+<aside class="notes">30 giây. Khi coding agent đọc code, chỉnh sửa, chạy test rồi phân tích lỗi, mỗi lượt lại bổ sung dữ liệu vào context. Context overflow xảy ra khi vượt dung lượng cho phép. Context rot là khả năng khai thác thông tin suy giảm, có thể xảy ra trước khi đầy context. Các nghiên cứu của Chroma và Lost in the Middle cho thấy độ dài, thông tin gây nhiễu và vị trí của dữ liệu đều có thể ảnh hưởng kết quả. Vậy harness phải quản lý phần lịch sử đang tăng dần này như thế nào để vẫn hoàn thành mục tiêu ban đầu?</aside>
+</section>
+
+<!-- 12 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Pruning, Compaction &amp; Offloading" data-part="Phần 3 · Dynamic Context &amp; Compaction">
+  <div class="secno orange">P3 · 1/3</div>
+  <h1 class="t" style="font-size:46px;padding:0 110px"><span class="g">Pruning · Compaction · Offloading</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Ba cách giảm dữ liệu đang nằm trong context window, đồng thời duy trì trạng thái tác vụ.</p>
+
+  <div class="trans-grid mt">
+    <div></div><div class="m" style="font-size:19px">Trước khi xử lý</div><div></div><div class="m" style="font-size:19px">Sau khi xử lý</div>
+
+    <div class="box frag" data-f="1" style="padding:10px 14px">
+      <b class="o">1. Output pruning</b><br><small class="m">Cắt ngắn output, bỏ kết quả đã cũ.</small>
+    </div>
+    <div class="trans-cell frag" data-f="1">
+      <span class="chunk-pill r">Log dài, lặp lại</span>
+      <span class="chunk-pill b">Lỗi</span>
+      <span class="chunk-pill b">Stack trace</span>
+    </div>
+    <div class="center frag" data-f="1" style="font-size:32px;color:var(--green)">→</div>
+    <div class="trans-cell frag" data-f="1" style="border-color:var(--green)">
+      <span class="chunk-pill b">Lỗi</span>
+      <span class="chunk-pill b">Stack trace</span>
+    </div>
+
+    <div class="box alt frag" data-f="2" style="padding:10px 14px">
+      <b class="g">2. Compaction</b><br><small class="m">Nén lịch sử đã tích lũy.</small>
+    </div>
+    <div class="trans-cell frag" data-f="2">
+      <span class="chunk-pill g">Mục tiêu</span>
+      <span class="chunk-pill n">Các bước cũ</span>
+      <span class="chunk-pill n">Kết quả cũ</span>
+      <span class="chunk-pill b">Test mới</span>
+    </div>
+    <div class="center frag" data-f="2" style="font-size:32px;color:var(--green)">→</div>
+    <div class="trans-cell frag" data-f="2" style="border-color:var(--green)">
+      <span class="chunk-pill g">Mục tiêu</span>
+      <span class="chunk-pill y">Compact state</span>
+      <span class="chunk-pill b">Test mới</span>
+    </div>
+
+    <div class="box frag" data-f="3" style="padding:10px 14px">
+      <b class="b">3. Offloading</b><br><small class="m">Lưu chi tiết ra file, đọc lại khi cần.</small>
+    </div>
+    <div class="trans-cell frag" data-f="3">
+      <span class="chunk-pill n" style="flex:1">Toàn bộ log &amp; tiến độ chi tiết</span>
+    </div>
+    <div class="center frag" data-f="3" style="font-size:32px;color:var(--green)">→</div>
+    <div class="trans-cell frag" data-f="3" style="border-color:var(--blue);justify-content:space-between">
+      <span class="chunk-pill g">Phát hiện + đường dẫn</span>
+      <span style="font-size:24px;color:var(--blue)">⇄</span>
+      <div class="paper mono" style="padding:5px 10px;font-size:14px;line-height:1.35">📄 integration.log
+📄 progress.md</div>
+    </div>
+  </div>
+
+  <div class="box green mt frag" data-f="4" style="padding:10px 18px;font-size:22px">
+    <b class="g">✔ Cần bảo toàn khi nén:</b> mục tiêu · ràng buộc · quyết định · file đã sửa · lỗi chưa giải quyết · bước tiếp theo.
+  </div>
+
+  <div class="chot frag" data-f="4">Compaction có thể bỏ sót chi tiết — kết hợp <b>Offloading ra file</b> giúp khôi phục bằng chứng chính xác bất cứ lúc nào.</div>
+  <div class="src-bar">Nguồn: <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic context engineering</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/context-editing" target="_blank" rel="noopener">Context editing API</a> · <a href="https://developers.openai.com/blog/run-long-horizon-tasks-with-codex" target="_blank" rel="noopener">OpenAI Long-horizon tasks</a></div>
+<aside class="notes">70 giây. Có bốn nhóm giải pháp. Ba nhóm đầu tác động trực tiếp lên context hiện tại. Pruning cắt output quá dài hoặc bỏ kết quả tool cũ sau khi đã dùng, ví dụ giữ lỗi và stack trace của build. Compaction xử lý lịch sử dài hơn: sliding window giữ các lượt gần đây, còn summarization hoặc native compaction chuyển phần thông tin cũ sang dạng ngắn hơn. Bản tóm tắt có thể bỏ sót chi tiết, nên cần giữ mục tiêu, ràng buộc, quyết định, file đã sửa và các lỗi chưa giải quyết. Offloading giữ thông tin bên ngoài context, ví dụ lưu log đầy đủ và ghi chú tiến độ vào file, để agent chỉ giữ đường dẫn và đọc lại đúng lúc. Pruning, compaction và offloading có thể được áp dụng cùng nhau.</aside>
+</section>
+
+<!-- 13 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Subagent Context Isolation" data-part="Phần 3 · Dynamic Context &amp; Compaction">
+  <div class="secno orange">P3 · 2/3</div>
+  <h1 class="t">4. Subagent <span class="b">Context Isolation</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+  <p class="sub-lead">Giao tác vụ chuyên biệt cho agent có context window riêng để không làm phình context chính.</p>
+
+  <div class="col mt mid" style="gap:0;flex:1;justify-content:center">
+    <div class="box green center frag" data-f="1" style="width:680px;padding:14px 24px">
+      <h3 style="font-size:30px" class="g">🤖 Main Agent</h3>
+      <p style="margin:4px 0 0;font-size:22px">Giữ <b>Mục tiêu · Ràng buộc · Trạng thái triển khai</b></p>
+    </div>
+
+    <svg viewBox="0 0 1160 122" width="1160" height="118" class="sketch frag" data-f="2">
+      <!-- Left arrows -->
+      <path d="M415 6 L260 108" stroke="#3b5f8a" stroke-width="2.8" marker-end="url(#ahb)"/>
+      <path d="M294 112 L448 10" stroke="#3f6236" stroke-width="2.8" marker-end="url(#ahg)"/>
+      <text x="310" y="42" text-anchor="end" font-family="Patrick Hand" font-size="19.5" fill="#3b5f8a">↓ Giao việc</text>
+      <text x="386" y="76" text-anchor="start" font-family="Patrick Hand" font-size="19" fill="#3f6236">
+        <tspan x="392" dy="0">↑ Nguyên nhân</tspan>
+        <tspan x="404" dy="22">+ bằng chứng</tspan>
+      </text>
+
+      <!-- Right arrows -->
+      <path d="M745 6 L900 108" stroke="#c97a2b" stroke-width="2.8" marker-end="url(#aho)"/>
+      <path d="M866 112 L712 10" stroke="#3f6236" stroke-width="2.8" marker-end="url(#ahg)"/>
+      <text x="850" y="42" text-anchor="start" font-family="Patrick Hand" font-size="19.5" fill="#c97a2b">↓ Giao việc</text>
+      <text x="768" y="76" text-anchor="end" font-family="Patrick Hand" font-size="19" fill="#3f6236">
+        <tspan x="768" dy="0">↑ Phát hiện</tspan>
+        <tspan x="756" dy="22">+ đề xuất sửa</tspan>
+      </text>
+    </svg>
+
+    <div class="row frag" data-f="2" style="width:1160px;gap:48px">
+      <div class="box blue grow center" style="padding:16px 20px">
+        <h3 style="font-size:27px" class="b">Subagent A · Phân tích lỗi</h3>
+        <div class="row jc mt" style="gap:8px">
+          <span class="chunk-pill n">Test logs</span>
+          <span class="chunk-pill n">Stack trace</span>
+          <span class="chunk-pill b">Root cause</span>
+        </div>
+        <div class="m mt" style="font-size:19px">Context window riêng</div>
+      </div>
+
+      <div class="box orange alt grow center" style="padding:16px 20px">
+        <h3 style="font-size:27px" class="o">Subagent B · Review code</h3>
+        <div class="row jc mt" style="gap:8px">
+          <span class="chunk-pill n">File reads</span>
+          <span class="chunk-pill n">Diff</span>
+          <span class="chunk-pill o">Findings</span>
+        </div>
+        <div class="m mt" style="font-size:19px">Context window riêng</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt frag" data-f="3" style="gap:20px;margin-bottom:14px">
+    <div class="box green grow" style="padding:11px 18px;font-size:21.5px">
+      <b class="g">✔ Lợi ích:</b> Giảm log và lịch sử trung gian trong context chính; giữ agent chính tập trung.
+    </div>
+    <div class="box red alt grow" style="padding:11px 18px;font-size:21.5px">
+      <b class="r">⚖️ Đánh đổi:</b> Thêm model calls, tổng token xử lý và chi phí phối hợp.
+    </div>
+  </div>
+
+  <div class="chot frag" data-f="4">Để subagent <b>gánh phần đọc nặng</b> trong context riêng — chỉ trả <b>kết luận ngắn gọn</b> về cho agent chính.</div>
+  <div class="src-bar">Nguồn: <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code subagents</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents" target="_blank" rel="noopener">Codex subagents</a> · <a href="https://geminicli.com/docs/core/subagents/" target="_blank" rel="noopener">Gemini CLI subagents</a></div>
+<aside class="notes">35 giây. Giải pháp thứ tư là subagent context isolation. Agent chính có thể giao một nhiệm vụ phân tích lỗi test cho một subagent, và giao review code cho một subagent khác. Mỗi agent có context window riêng, tự đọc file, chạy lệnh và xử lý log. Agent chính nhận phát hiện và bằng chứng ngắn gọn để ra quyết định. Nhờ vậy lịch sử chính ít bị nhiễu bởi các thao tác trung gian. Đổi lại, mỗi subagent cần thêm model calls, token và chi phí phối hợp.</aside>
+</section>
+
+<!-- 14 ─────────────────────────────────────────── -->
+<section class="slide" data-title="So sánh 3 Harness" data-part="Phần 3 · Dynamic Context &amp; Compaction">
+  <div class="secno orange">P3 · 3/3</div>
+  <h1 class="t">So sánh ba <span class="o">Coding Harness</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="grid3 mt frag" data-f="1" style="gap:16px">
+    <div class="box orange center" style="padding:12px 14px">
+      <h3 style="font-size:26px" class="o">Claude Code</h3>
+      <div class="row jc mt" style="gap:6px"><span class="chunk-pill n" style="font-size:17px">Lịch sử hội thoại</span></div>
+      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div class="row jc" style="gap:6px"><span class="chunk-pill y" style="font-size:17px">Text summary</span></div>
+      <p style="margin:6px 0 0;font-size:18.5px">Tóm tắt bằng ngôn ngữ tự nhiên, định hướng nội dung qua <code>/compact</code> + focus.</p>
+    </div>
+
+    <div class="box blue alt center" style="padding:12px 14px">
+      <h3 style="font-size:26px" class="b">Codex</h3>
+      <div class="row jc mt" style="gap:6px"><span class="chunk-pill n" style="font-size:17px">Lịch sử hội thoại</span></div>
+      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div class="row jc" style="gap:6px">
+        <span class="chunk-pill y" style="font-size:16px">Encrypted compaction item</span>
+        <span class="chunk-pill g" style="font-size:16px">Message giữ lại</span>
+      </div>
+      <p style="margin:6px 0 0;font-size:18.5px">Native compaction tạo biểu diễn opaque dành cho model (provider tương thích).</p>
+    </div>
+
+    <div class="box green center" style="padding:12px 14px">
+      <h3 style="font-size:26px" class="g">Gemini CLI</h3>
+      <div class="row jc mt" style="gap:6px">
+        <span class="chunk-pill n" style="font-size:16.5px">Lịch sử cũ</span>
+        <span class="chunk-pill b" style="font-size:16.5px">Lượt gần đây</span>
+      </div>
+      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div class="row jc" style="gap:6px">
+        <span class="chunk-pill y" style="font-size:16.5px">Text summary</span>
+        <span class="chunk-pill b" style="font-size:16.5px">Lượt gần đây</span>
+      </div>
+      <p style="margin:6px 0 0;font-size:18.5px">Rolling summarization, giữ lại phần lịch sử gần đây qua lệnh <code>/compress</code>.</p>
+    </div>
+  </div>
+
+  <table class="t mt frag" data-f="2" style="font-size:19.5px">
+    <tr>
+      <th style="width:22%">Kỹ thuật</th>
+      <th style="width:26%">Claude Code</th>
+      <th style="width:26%">Codex</th>
+      <th style="width:26%">Gemini CLI</th>
+    </tr>
+    <tr>
+      <td><b>Pruning</b></td>
+      <td>Preview output lớn</td>
+      <td>Token limit mỗi output</td>
+      <td>Truncation &amp; masking*</td>
+    </tr>
+    <tr>
+      <td><b>Offloading &amp; memory</b></td>
+      <td>File log · Auto Memory</td>
+      <td>Markdown notes · Memories (opt-in)</td>
+      <td>File output · Markdown memory</td>
+    </tr>
+    <tr>
+      <td><b>Subagent isolation</b></td>
+      <td>Context window riêng</td>
+      <td>Agent thread riêng</td>
+      <td>Context window riêng</td>
+    </tr>
+  </table>
+  <div class="m frag" data-f="2" style="font-size:16px;margin-top:4px">* Masking có cấu hình experimental. Sơ đồ compaction mang tính minh họa.</div>
+
+  <div class="chot frag" data-f="3" style="font-size:24.5px">
+    Cả 3 harness đều kết hợp <b>Pruning · Compaction · Offloading · Subagent</b> để giữ context gọn mà vẫn bảo toàn trạng thái tác vụ.
+  </div>
+  <div class="src-bar">Nguồn: <a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code</a> (<a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">tool output</a> · <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a>) · <a href="https://github.com/openai/codex/blob/main/codex-rs/core/src/compact_remote_v2.rs" target="_blank" rel="noopener">Codex V2</a> (<a href="https://learn.chatgpt.com/docs/config-file/config-reference" target="_blank" rel="noopener">config</a> · <a href="https://learn.chatgpt.com/docs/customization/memories" target="_blank" rel="noopener">memories</a>) · <a href="https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/context/chatCompressionService.ts" target="_blank" rel="noopener">Gemini compression</a> (<a href="https://geminicli.com/docs/reference/configuration/" target="_blank" rel="noopener">config</a> · <a href="https://geminicli.com/docs/tools/memory/" target="_blank" rel="noopener">memory</a>)</div>
+<aside class="notes">65 giây. Cả ba coding harness đều sử dụng các kỹ thuật đã trình bày. Khác biệt dễ thấy nhất là cách compact lịch sử. Claude Code tạo bản tóm tắt bằng văn bản, có thể dùng /compact với focus để giữ nội dung quan trọng. Codex với provider tương thích dùng native compaction, nhận một encrypted item cùng các message được giữ lại. Gemini CLI dùng rolling summarization, tóm tắt lịch sử cũ và giữ các lượt gần đây. Cả ba có khả năng giảm tool output, lưu thông tin ngoài context và cách ly tác vụ bằng subagent.</aside>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- KẾT: TỔNG KẾT TOÀN BÀI & Q&A                                       -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+
+<!-- 15 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Tổng kết toàn bài &amp; Q&amp;A" data-part="4. Tổng kết &amp; Q&amp;A">
+  <div class="secno">TỔNG KẾT</div>
+  <h1 class="t">Tổng kết: <span class="g">Kiến trúc Coding Harness</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="grid3 mt frag" data-f="1" style="gap:18px">
+    <div class="box green col" style="padding:14px 18px;gap:6px">
+      <div class="row mid" style="gap:10px"><span class="num">1</span><h3 style="font-size:24px" class="g">Indexing &amp; Retrieval</h3></div>
+      <div style="font-size:20px"><b>Mục tiêu:</b> Chốt đúng <b>5–10 files</b>.</div>
+      <ul class="clean" style="font-size:18.5px;line-height:1.38">
+        <li class="ck"><b>Structural:</b> AST Repo Map (PPR)</li>
+        <li class="ck"><b>Semantic:</b> Hybrid + Merkle Cache</li>
+        <li class="ck"><b>Agentic:</b> <code>rg</code> + <code>LSP</code> (ReAct)</li>
+      </ul>
+      <div class="pill" style="margin-top:auto;font-size:17.5px">Thực tế: Khoanh vùng → chốt code sống</div>
+    </div>
+
+    <div class="box blue alt col" style="padding:14px 18px;gap:6px">
+      <div class="row mid" style="gap:10px"><span class="num blue">2</span><h3 style="font-size:24px" class="b">Assembly &amp; Caching</h3></div>
+      <div style="font-size:20px"><b>Mục tiêu:</b> Đưa đúng dữ liệu, tối ưu chi phí.</div>
+      <ul class="clean" style="font-size:18.5px;line-height:1.38">
+        <li class="ck"><b>Budget:</b> Phân bổ &amp; chừa chỗ output</li>
+        <li class="ck"><b>Rules:</b> Nạp theo phạm vi module</li>
+        <li class="ck"><b>Cache:</b> Xếp prefix ổn định lên đầu</li>
+      </ul>
+      <div class="pill" style="margin-top:auto;font-size:17.5px">Lưu ý: Cache ≠ giảm token chiếm chỗ</div>
+    </div>
+
+    <div class="box orange col" style="padding:14px 18px;gap:6px">
+      <div class="row mid" style="gap:10px"><span class="num orange">3</span><h3 style="font-size:24px" class="o">Dynamic &amp; Compaction</h3></div>
+      <div style="font-size:20px"><b>Mục tiêu:</b> Bền bỉ suốt phiên dài.</div>
+      <ul class="clean" style="font-size:18.5px;line-height:1.38">
+        <li class="ck"><b>Pruning:</b> Cắt output dài &amp; kết quả cũ</li>
+        <li class="ck"><b>Compaction + Offload:</b> Nén &amp; lưu file</li>
+        <li class="ck"><b>Subagent:</b> Cách ly đọc/log nặng</li>
+      </ul>
+      <div class="pill" style="margin-top:auto;font-size:17.5px">Giữ: Mục tiêu · Quyết định · Lỗi mở</div>
+    </div>
+  </div>
+
+  <div class="box dash mt frag" data-f="2" style="padding:14px 20px;background:#fffdf7">
+    <b class="g" style="font-size:23px">💡 3 nguyên tắc mang về khi thiết kế Coding Harness:</b>
+    <div class="grid3 mt" style="gap:16px;font-size:20px">
+      <div class="box red" style="padding:10px 14px"><b class="r">1. Window lớn ≠ hết Rot</b><br>Chất lượng phụ thuộc cách <i>lọc</i> (P1), <i>xếp</i> (P2) và <i>dọn</i> (P3).</div>
+      <div class="box blue alt" style="padding:10px 14px"><b class="b">2. Giảm trước, Cache sau</b><br>Cắt nhiễu trước khi đưa vào prompt rồi mới khóa prefix để hưởng cache hit.</div>
+      <div class="box orange" style="padding:10px 14px"><b class="o">3. Kiến trúc kết hợp</b><br>Harness mạnh phối hợp Hybrid Search + Scoped Rules + Compaction &amp; Subagents.</div>
+    </div>
+  </div>
+
+  <div class="box green row mid jc mt frag" data-f="3" style="gap:24px;padding:12px 26px;margin-bottom:14px">
+    <svg viewBox="0 0 100 110" width="54" height="60" class="sketch">
+      <g fill="none" stroke="#262626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="50" y1="6" x2="50" y2="20"/><circle cx="50" cy="6" r="4" fill="#5b7f4f"/>
+      <rect x="18" y="20" width="64" height="46" rx="18"/><rect x="28" y="30" width="44" height="26" rx="11" fill="#262626"/>
+      <rect x="10" y="36" width="8" height="16" rx="3"/><rect x="82" y="36" width="8" height="16" rx="3"/>
+      <rect x="28" y="70" width="44" height="34" rx="10"/><circle cx="50" cy="86" r="5"/></g>
+      <ellipse cx="40" cy="43" rx="5" ry="6" fill="#9fd88a"/><ellipse cx="60" cy="43" rx="5" ry="6" fill="#9fd88a"/>
+    </svg>
+    <div style="font-family:var(--title);font-size:38px" class="g">Q &amp; A</div>
+    <div style="font-size:23px">Cảm ơn đã lắng nghe! Bạn đang gặp bài toán gì khi thiết kế hoặc dùng coding agent?</div>
+  </div>
+
+  <div class="chot big frag" data-f="3" style="font-size:25.5px">
+    <b>Thông điệp chốt:</b> Tìm đúng code (<b>P1</b>) → Lắp context &amp; cache chuẩn (<b>P2</b>) → Giữ context gọn suốt phiên làm việc (<b>P3</b>).
+  </div>
+<aside class="notes">Tổng kết toàn bài (~45 giây)
+Nhìn lại toàn bộ bức tranh: hiệu quả của một coding harness phụ thuộc vào cả 3 bước chứ không chỉ nằm ở độ lớn context window.
+1) Phần 1 giúp thu hẹp codebase hàng nghìn file xuống đúng 5–10 file liên quan.
+2) Phần 2 sắp xếp ngữ cảnh theo ngân sách token, nạp rules đúng phạm vi và đặt phần ổn định lên đầu để tận dụng Prompt Caching.
+3) Phần 3 giữ cho phiên làm việc dài không bị Context Rot hay Overflow nhờ Output Pruning, Compaction, Offloading và Subagent Isolation.
+Cảm ơn mọi người đã theo dõi, nhóm xin mời các câu hỏi và thảo luận Q&A ạ.</aside>
+</section>
+
+</div><!-- /stage -->
+
+<div id="bar"></div><div id="pg"></div>
+<div id="help">← → chuyển · O tổng quan · N ghi chú · P presenter · F toàn màn hình · H ẩn gợi ý</div>
+<div id="notes-ov"></div>
+
+<div id="pv">
+  <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+    <div class="cur" id="pv-cur"></div>
+    <div class="nxt" id="pv-nxt"></div>
+    <div class="nt" id="pv-nt" style="flex:1"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+    <div><span class="clock" id="pv-timer">00:00</span> <span style="color:#888;font-size:22px" id="pv-clock"></span></div>
+    <div><button id="pv-prev">← Trước</button><button id="pv-next">Sau →</button><button id="pv-reset">⟲ Đồng hồ</button></div>
+    <div class="plan" id="pv-plan"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  const bar = document.getElementById('bar'), pg = document.getElementById('pg');
+  const notesOv = document.getElementById('notes-ov');
+  const isPresenter = new URLSearchParams(location.search).has('presenter');
+  const ch = 'BroadcastChannel' in window ? new BroadcastChannel('coding-harness-slides') : null;
+  let cur = 0, frag = 0;
+
+  const fit = () => {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.left = '50%'; stage.style.top = '50%';
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  };
+  const frags = i => [...slides[i].querySelectorAll('.frag')];
+  const keyOf = (el, k) => (el.dataset.f !== undefined ? +el.dataset.f : 1000 + k);
+  const stepKeys = i => [...new Set(frags(i).map(keyOf))].sort((a, b) => a - b);
+  const noteOf = i => (slides[i].querySelector('aside.notes')?.textContent || '').trim();
+
+  function show(i, f = 0, broadcast = true) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+    const fs = frags(cur), keys = stepKeys(cur);
+    frag = f < 0 ? keys.length : Math.min(f, keys.length);
+    fs.forEach((el, k) => el.classList.toggle('on', keys.indexOf(keyOf(el, k)) < frag));
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    pg.textContent = `${cur + 1} / ${slides.length}`;
+    notesOv.textContent = noteOf(cur);
+    if (!isPresenter) history.replaceState(null, '', '#' + (cur + 1));
+    if (broadcast && ch) ch.postMessage({ cur, frag });
+    if (isPresenter) renderPresenter();
+  }
+  const next = () => { if (frag < stepKeys(cur).length) show(cur, frag + 1); else show(cur + 1, 0); };
+  const prev = () => { if (frag > 0) show(cur, frag - 1); else show(cur - 1, -1); };
+
+  const toggleOverview = () => document.body.classList.toggle('overview');
+  slides.forEach((s, k) => s.addEventListener('click', () => {
+    if (document.body.classList.contains('overview')) { document.body.classList.remove('overview'); show(k, 0); }
+  }));
+
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0); else if (k === 'End') show(slides.length - 1);
+    else if (k === 'o' || k === 'O' || k === 'Escape') toggleOverview();
+    else if (k === 'n' || k === 'N') notesOv.style.display = notesOv.style.display === 'block' ? 'none' : 'block';
+    else if (k === 'p' || k === 'P') window.open(location.pathname + '?presenter#' + (cur + 1), 'presenter', 'width=1200,height=760');
+    else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (k === 'h' || k === 'H') { const h = document.getElementById('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; }
+  });
+
+  let tx = null;
+  addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+  addEventListener('touchend', e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) d < 0 ? next() : prev(); tx = null; });
+  if (ch) ch.onmessage = ({ data }) => { if (typeof data.cur === 'number') show(data.cur, data.frag, false); };
+
+  let t0 = Date.now();
+  function renderPresenter() {
+    const s = slides[cur];
+    document.getElementById('pv-cur').textContent = `▶ ${cur + 1}/${slides.length} · ${s.dataset.part || ''} · ${s.dataset.title || ''}` + (stepKeys(cur).length ? `  [${frag}/${stepKeys(cur).length}]` : '');
+    const n = slides[cur + 1];
+    document.getElementById('pv-nxt').textContent = n ? `Tiếp: ${n.dataset.title}` : 'Hết bài thuyết trình';
+    document.getElementById('pv-nt').textContent = noteOf(cur);
+    const parts = {}; slides.forEach((x, k) => { const p = x.dataset.part; parts[p] = parts[p] || []; parts[p].push(k + 1); });
+    document.getElementById('pv-plan').innerHTML = Object.entries(parts).map(([p, ks]) =>
+      (ks.includes(cur + 1) ? `<b>▸ ${p}</b>` : p) + ` <span style="opacity:.6">(slide ${ks.length > 1 ? ks[0] + '–' + ks[ks.length - 1] : ks[0]})</span>`).join('<br>');
+  }
+  if (isPresenter) {
+    document.body.classList.add('presenter');
+    document.getElementById('pv-prev').onclick = prev;
+    document.getElementById('pv-next').onclick = next;
+    document.getElementById('pv-reset').onclick = () => t0 = Date.now();
+    setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      document.getElementById('pv-timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      document.getElementById('pv-clock').textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }, 1000);
+  }
+
+  addEventListener('resize', fit); fit();
+  show((parseInt(location.hash.slice(1)) || 1) - 1, /[?&]all/.test(location.search) ? -1 : 0, false);
+})();
+</script>
+</body>
+</html>
