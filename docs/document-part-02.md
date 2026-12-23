@@ -1,6 +1,6 @@
 # Tài liệu nền — Phần 2: Context Assembly & Prompt Caching
 
-Đây là tài liệu đọc hiểu và tự học, không phải lời thoại thuyết trình. Tài liệu dẫn người đọc từ các khái niệm nền tảng đến cách áp dụng Context Assembly và Prompt Caching trong một tác vụ thực tế. Nội dung được mở rộng từ [bộ slide đầy đủ](../presentation/index.html), đặc biệt là các slide Phần 2; có thể xem thêm [deck riêng của Phần 2](../presentation/Phan-2-Context-Assembly-Prompt-Caching.html). Các liên kết nguồn được đặt gần phần giải thích để người đọc có thể kiểm chứng và tìm hiểu sâu hơn.
+Đây là tài liệu đọc hiểu và tự học, không phải lời thoại thuyết trình. Tài liệu dẫn người đọc từ các khái niệm nền tảng đến cách áp dụng Context Assembly và Prompt Caching trong một tác vụ thực tế. Nội dung được mở rộng từ [bộ slide đầy đủ](../presentation/index.html), đặc biệt là các slide Phần 2; có thể xem thêm [deck riêng của Phần 2](../presentation/Phan-2-Context-Assembly-Prompt-Caching.html) và [tài liệu so sánh Claude với OpenAI](./comparison-context-assembly-caching-claude-openai.md). Các liên kết nguồn được đặt gần phần giải thích để người đọc có thể kiểm chứng và tìm hiểu sâu hơn.
 
 Các ví dụ về Claude, OpenAI, Cursor, Claude Code, Codex, GitHub Copilot và VS Code minh họa những cách triển khai cụ thể. Chúng không có nghĩa mọi coding harness đều dùng cùng định dạng, thứ tự nạp hay cơ chế cache. Hãy xem tài liệu của sản phẩm/API đang sử dụng để xác nhận hành vi hiện hành; đặc biệt, tài liệu API không nhất thiết mô tả chi tiết nội bộ của giao diện ChatGPT.
 

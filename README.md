@@ -44,6 +44,8 @@ Tài liệu trình bày các hướng tiếp cận, chiến lược và ví dụ
 
 **Ý chính:** Context cần được tuyển chọn, rules cần đúng phạm vi, còn caching là tối ưu cho phần prompt lặp lại chứ không thay thế việc quản lý context. Slide và lời thuyết trình hiện có trong [`presentation/Phan-2-Context-Assembly-Prompt-Caching.html`](presentation/Phan-2-Context-Assembly-Prompt-Caching.html), [`speaking/part-02.md`](speaking/part-02.md) và [`speaking/reference-part-02.md`](speaking/reference-part-02.md).
 
+Để đối chiếu cơ chế, cách triển khai, ưu/nhược điểm và trường hợp sử dụng theo từng API, xem [tài liệu so sánh Context Assembly và Prompt Caching của Claude và OpenAI](docs/comparison-context-assembly-caching-claude-openai.md).
+
 ### Part 3 — Dynamic Context Management & Compaction
 
 **Bài toán:** Trong phiên dài với nhiều lượt gọi tool, đọc log và chạy test, context tích lũy có thể làm mô hình mất tập trung hoặc vượt giới hạn. Cần giảm phần dư mà vẫn giữ thông tin quan trọng.
