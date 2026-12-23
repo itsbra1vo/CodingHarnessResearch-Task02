@@ -212,8 +212,8 @@ body.presenter #pv{display:grid} body.presenter #stage,body.presenter #bar,body.
   <div class="row mid" style="justify-content:space-between;gap:24px">
     <div class="grow">
       <div class="tag green" style="font-size:21px">CODING HARNESS RESEARCH · TASK 02</div>
-      <h1 style="font-family:var(--title);font-size:62px;line-height:1.06;margin-top:12px;text-transform:uppercase">
-        Thiết kế <span class="g">Coding Harness</span> cho <span class="b">Agent</span>
+      <h1 style="font-family:var(--title);font-size:48px;line-height:1.06;margin-top:12px;text-transform:uppercase">
+        <span class="g">Context Management</span> &amp; Repo Indexing<br>trong <span class="b">Coding Harness</span>
       </h1>
       <svg class="brush" style="margin:6px 0 0;width:62%"><use href="#brush"/></svg>
     </div>
@@ -1348,20 +1348,21 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     <div class="box orange center" style="padding:12px 14px">
       <h3 style="font-size:26px" class="o">Claude Code</h3>
       <div class="row jc mt" style="gap:6px"><span class="chunk-pill n" style="font-size:17px">Lịch sử hội thoại</span></div>
-      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div style="font-size:17px;color:var(--green);margin:5px 0">↓ LLM summarization ↓</div>
       <div class="row jc" style="gap:6px"><span class="chunk-pill y" style="font-size:17px">Text summary</span></div>
-      <p style="margin:6px 0 0;font-size:18.5px">Tóm tắt bằng ngôn ngữ tự nhiên, định hướng nội dung qua <code>/compact</code> + focus.</p>
+      <p style="margin:6px 0 0;font-size:18.5px">Tóm tắt theo nội dung cần giữ.</p>
+      <p style="margin:4px 0 0;font-size:16px;line-height:1.25"><code>/compact Focus on auth changes,<br>failing tests and next steps.</code></p>
     </div>
 
     <div class="box blue alt center" style="padding:12px 14px">
       <h3 style="font-size:26px" class="b">Codex</h3>
       <div class="row jc mt" style="gap:6px"><span class="chunk-pill n" style="font-size:17px">Lịch sử hội thoại</span></div>
-      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div style="font-size:17px;color:var(--green);margin:5px 0">↓ Model-native compaction ↓</div>
       <div class="row jc" style="gap:6px">
         <span class="chunk-pill y" style="font-size:16px">Encrypted compaction item</span>
         <span class="chunk-pill g" style="font-size:16px">Message giữ lại</span>
       </div>
-      <p style="margin:6px 0 0;font-size:18.5px">Native compaction tạo biểu diễn opaque dành cho model (provider tương thích).</p>
+      <p style="margin:6px 0 0;font-size:18.5px">Model tiếp tục với context đã nén. Định dạng nội bộ của item chưa được công bố.</p>
     </div>
 
     <div class="box green center" style="padding:12px 14px">
@@ -1370,7 +1371,7 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
         <span class="chunk-pill n" style="font-size:16.5px">Lịch sử cũ ~70%</span>
         <span class="chunk-pill b" style="font-size:16.5px">Gần đây ~30%</span>
       </div>
-      <div style="font-size:24px;color:var(--green);margin:2px 0">↓</div>
+      <div style="font-size:17px;color:var(--green);margin:5px 0">↓ LLM summarization + verification ↓</div>
       <div class="row jc" style="gap:6px">
         <span class="chunk-pill y" style="font-size:16.5px">Text summary</span>
         <span class="chunk-pill b" style="font-size:16.5px">Lượt gần đây</span>
@@ -1388,9 +1389,9 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     </tr>
     <tr>
       <td><b>Pruning</b></td>
-      <td>Preview output lớn</td>
+      <td>Rút gọn output lớn (preview)</td>
       <td>Token limit mỗi output</td>
-      <td>Truncation &amp; masking*</td>
+      <td>Reverse token budgeting &amp; masking*</td>
     </tr>
     <tr>
       <td><b>Offloading &amp; memory</b></td>
@@ -1408,7 +1409,7 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
   <div class="m frag" data-f="2" style="font-size:16px;margin-top:4px">* Masking có cấu hình experimental. Tỷ lệ Gemini ước lượng theo ký tự, tùy ranh giới hội thoại.</div>
 
   <div class="chot frag" data-f="3" style="font-size:24.5px">
-    Cả 3 harness đều kết hợp <b>Pruning · Compaction · Offloading · Subagent</b> để giữ context gọn mà vẫn bảo toàn trạng thái tác vụ.
+    Cả 3 harness đều hỗ trợ <b>Pruning · Compaction · Offloading · Subagent Isolation</b> nhằm giảm tải context và duy trì tính liên tục của tác vụ.
   </div>
   <div class="src-bar">Nguồn: <a href="https://code.claude.com/docs/en/how-claude-code-works" target="_blank" rel="noopener">Claude Code</a> (<a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">tool output</a> · <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">memory</a>) · <a href="https://github.com/openai/codex/blob/main/codex-rs/core/src/compact_remote_v2.rs" target="_blank" rel="noopener">Codex V2</a> (<a href="https://learn.chatgpt.com/docs/config-file/config-reference" target="_blank" rel="noopener">config</a> · <a href="https://learn.chatgpt.com/docs/customization/memories" target="_blank" rel="noopener">memories</a>) · <a href="https://github.com/google-gemini/gemini-cli/blob/main/packages/core/src/context/chatCompressionService.ts" target="_blank" rel="noopener">Gemini compression</a> (<a href="https://geminicli.com/docs/reference/configuration/" target="_blank" rel="noopener">config</a> · <a href="https://geminicli.com/docs/tools/memory/" target="_blank" rel="noopener">memory</a>)</div>
 <aside class="notes">65 giây. Cả ba coding harness đều sử dụng các kỹ thuật đã trình bày. Khác biệt dễ thấy nhất là cách compact lịch sử. Claude Code tạo bản tóm tắt bằng văn bản, có thể dùng /compact với focus để giữ nội dung quan trọng. Codex với provider tương thích dùng native compaction, nhận một encrypted item cùng các message được giữ lại. Gemini CLI tóm tắt khoảng 70% lịch sử cũ, giữ khoảng 30% gần đây và gọi LLM lần thứ hai để kiểm tra bản tóm tắt. Tỷ lệ ước lượng theo số ký tự JSON và điều chỉnh tại ranh giới hội thoại an toàn. Cả ba có khả năng giảm tool output, lưu thông tin ngoài context và cách ly tác vụ bằng subagent.</aside>
@@ -1459,13 +1460,9 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     </div>
   </div>
 
-  <div class="box dash mt frag" data-f="2" style="padding:14px 20px;background:#fffdf7">
-    <b class="g" style="font-size:23px">💡 3 nguyên tắc mang về khi thiết kế Coding Harness:</b>
-    <div class="grid3 mt" style="gap:16px;font-size:20px">
-      <div class="box red" style="padding:10px 14px"><b class="r">1. Window lớn ≠ hết Rot</b><br>Chất lượng phụ thuộc cách <i>lọc</i> (P1), <i>xếp</i> (P2) và <i>dọn</i> (P3).</div>
-      <div class="box blue alt" style="padding:10px 14px"><b class="b">2. Giảm trước, Cache sau</b><br>Cắt nhiễu trước khi đưa vào prompt rồi mới khóa prefix để hưởng cache hit.</div>
-      <div class="box orange" style="padding:10px 14px"><b class="o">3. Kiến trúc kết hợp</b><br>Harness mạnh phối hợp Hybrid Search + Scoped Rules + Compaction &amp; Subagents.</div>
-    </div>
+  <div class="chot big frag center" data-f="2" style="margin-top:24px;padding:24px 28px;font-size:34px;line-height:1.25">
+    <div style="font-size:24px;margin-bottom:12px"><b>Thông điệp chốt</b></div>
+    <b>Tìm đúng code</b> → <b>Lắp context &amp; cache chuẩn</b> → <b>Giữ context gọn suốt phiên làm việc</b>
   </div>
 
   <div class="box green row mid jc mt frag" data-f="3" style="gap:24px;padding:12px 26px;margin-bottom:14px">
@@ -1480,9 +1477,6 @@ Hai lưu ý cuối: tài liệu này mô tả API, không phải toàn bộ các
     <div style="font-size:23px">Cảm ơn đã lắng nghe! Bạn đang gặp bài toán gì khi thiết kế hoặc dùng coding agent?</div>
   </div>
 
-  <div class="chot big frag" data-f="3" style="font-size:25.5px">
-    <b>Thông điệp chốt:</b> Tìm đúng code (<b>P1</b>) → Lắp context &amp; cache chuẩn (<b>P2</b>) → Giữ context gọn suốt phiên làm việc (<b>P3</b>).
-  </div>
 <aside class="notes">Tổng kết toàn bài (~45 giây)
 Nhìn lại toàn bộ bức tranh: hiệu quả của một coding harness phụ thuộc vào cả 3 bước chứ không chỉ nằm ở độ lớn context window.
 1) Phần 1 giúp thu hẹp codebase hàng nghìn file xuống đúng 5–10 file liên quan.
