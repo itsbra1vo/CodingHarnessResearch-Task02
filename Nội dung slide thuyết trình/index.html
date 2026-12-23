@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần 1: Repo Indexing &amp; Retrieval — Coding Harness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Pangolin&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f0e4; --paper2:#efe8d8; --ink:#262626; --ink2:#4a4a4a; --mute:#7a7468;
+  --green:#3f6236; --green2:#5b7f4f; --greenbg:#dfe6d2; --red:#b3332b; --redbg:#f3d9d3;
+  --yellow:#f6e08f; --orange:#c97a2b; --orangebg:#faebd2; --blue:#3b5f8a; --bluebg:#dde8f3;
+  --hand:'Patrick Hand','Pangolin','Comic Sans MS',cursive;
+  --title:'Pangolin','Patrick Hand','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --wob:255px 18px 225px 15px / 15px 225px 18px 255px;
+  --wob2:15px 225px 15px 255px / 255px 15px 225px 18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a2824;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#stage{position:absolute;width:1600px;height:900px;left:50%;top:50%;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:46px 68px 50px;display:none;flex-direction:column;
+  background:var(--paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(ellipse at 90% 95%,rgba(160,140,100,.12),transparent 55%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .35  0 0 0 0 .25  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  font-size:25px;line-height:1.3}
+.slide.active{display:flex}
+.slide aside.notes{display:none}
+
+/* ---------- Typography ---------- */
+h1,h2,h3,h4{font-family:var(--title);font-weight:400;margin:0;letter-spacing:.4px}
+h1.t{font-size:50px;text-transform:uppercase;text-align:center;line-height:1.08}
+h1.t .g{color:var(--green)}
+.brush{display:block;margin:4px auto 0;width:58%;height:14px}
+.secno{position:absolute;left:32px;top:28px;background:var(--green);color:#f5f0e4;font-family:var(--title);font-size:26px;
+  padding:4px 20px 4px 16px;border-radius:var(--wob);transform:rotate(-3deg)}
+.secno.blue{background:var(--blue)} .secno.orange{background:var(--orange)}
+.g{color:var(--green)} .r{color:var(--red)} .o{color:var(--orange)} .m{color:var(--mute)} .b{color:var(--blue)}
+.hl{background:linear-gradient(transparent 55%,var(--yellow) 55%,var(--yellow) 92%,transparent 92%);padding:0 3px}
+code,.mono{font-family:var(--mono);font-size:.78em}
+small{font-size:.82em}
+ul.clean{list-style:none;padding:0;margin:0} ul.clean li{margin:4px 0}
+.ck::before{content:"✔";color:var(--green);margin-right:8px;font-weight:700}
+
+/* ---------- Sketchy boxes ---------- */
+.box{position:relative;padding:12px 16px;border:2.5px solid var(--ink);border-radius:var(--wob);background:rgba(255,255,255,.35)}
+.box.alt{border-radius:var(--wob2)}
+.box.green{border-color:var(--green);background:rgba(223,230,210,.55)}
+.box.red{border-color:var(--red);background:rgba(243,217,211,.45)}
+.box.blue{border-color:var(--blue);background:rgba(221,232,243,.52)}
+.box.orange{border-color:var(--orange);background:rgba(250,235,210,.55)}
+.box.dash{border-style:dashed}
+.tag{display:inline-block;background:var(--ink);color:var(--paper);padding:4px 16px;font-family:var(--title);font-size:22px;border-radius:var(--wob);transform:rotate(-1deg)}
+.tag.green{background:var(--green)} .tag.blue{background:var(--blue)} .tag.orange{background:var(--orange)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;
+  background:var(--green);color:#fff;font-family:var(--title);font-size:20px;flex:none}
+.num.blue{background:var(--blue)} .num.orange{background:var(--orange)}
+.chot{margin-top:auto;border:2.5px dashed var(--ink2);border-radius:var(--wob2);padding:11px 22px;font-size:26px;
+  display:block;background:rgba(246,224,143,.28)}
+.chot::before{content:"★";font-size:30px;color:var(--orange);margin-right:12px;vertical-align:-3px}
+.chot.big{font-size:27px;text-align:center}
+.chot b{font-weight:400;color:var(--green)}
+
+/* ---------- Layout ---------- */
+.row{display:flex;gap:22px} .col{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1} .center{text-align:center} .mid{align-items:center} .jc{justify-content:center}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mt{margin-top:12px} .mt2{margin-top:20px}
+.sketch{filter:url(#rough)}
+
+.step-row{display:flex;align-items:center;gap:14px;padding:10px 16px;flex:1}
+.step-row h4{font-size:24px;line-height:1.15}
+.step-row p{margin:3px 0 0;font-size:20px;color:var(--ink2);line-height:1.26}
+.step-ic{width:54px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;background:#fffdf7;border:1.8px dashed #bfb59f;border-radius:10px}
+
+.pillar-box{display:flex;flex-direction:column;justify-content:space-between;flex:1}
+.pillar-item{display:flex;align-items:center;gap:12px;padding:6px 0;flex:1}
+.pillar-item + .pillar-item{border-top:1.5px dashed rgba(59,95,138,.25);padding-top:8px}
+.pillar-item h4{font-size:22.5px;line-height:1.15}
+.pillar-item p{margin:2px 0 0;font-size:19.5px;color:var(--ink2);line-height:1.24}
+
+.harness-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.h-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:14px;border:2px solid var(--ink);background:#efe8d8;font-size:18px}
+.h-badge.g{border-color:var(--green);background:var(--greenbg)}
+.h-badge.b{border-color:var(--blue);background:var(--bluebg)}
+.h-badge.o{border-color:var(--orange);background:var(--orangebg)}
+.h-badge b{font-family:var(--title);font-weight:400;color:var(--ink)}
+.pill{display:inline-block;font-size:19px;border:1.5px dashed #9d947f;border-radius:14px;padding:2px 12px;background:rgba(255,255,255,.55);color:var(--ink2)}
+
+/* tables & paper */
+table.t{border-collapse:collapse;width:100%;font-size:21px}
+table.t th{font-family:var(--title);font-weight:400;text-align:left;border-bottom:2.5px solid var(--ink);padding:8px 12px;font-size:24px}
+table.t td{border-bottom:1.5px dashed #b8ae98;padding:10px 12px;vertical-align:top}
+.paper{background:#fffdf7;border:1.5px solid #d6cdb6;box-shadow:4px 5px 0 rgba(0,0,0,.08);padding:10px 15px;font-size:19px;border-radius:4px}
+.paper.mono{font-family:var(--mono);font-size:15px;line-height:1.42;white-space:pre}
+
+/* Terminal (Agentic Search style) */
+.term{background:#1e1e1e;border-radius:12px;overflow:hidden;box-shadow:5px 7px 0 rgba(0,0,0,.15);border:2px solid #333}
+.term-bar{background:#2d2d2d;padding:7px 12px;display:flex;align-items:center;gap:7px}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:#ff5f56}.term-bar i:nth-child(2){background:#ffbd2e}.term-bar i:nth-child(3){background:#27c93f}
+.term-bar span{color:#999;font:13.5px var(--mono);margin-left:10px}
+.term-body{padding:12px 16px;font:17.5px/1.46 var(--mono);color:#e8e6df}
+.term-body .y{color:#e6db74} .term-body .m{color:#8a8a7a} .term-body .b{color:#27c93f} .term-body .tk{color:#66d9ef} .term-body .p{color:#c792ea}
+.cook{margin-top:6px;font-size:15.5px;line-height:1.48}
+.cook-line,.cook-done{opacity:0}
+.frag.on .cook-line{animation:cookIn .35s ease forwards;animation-delay:var(--d)}
+.cook-spin{color:#f4a259;animation:blink 1s steps(2) infinite}
+.frag.on .cook-spin{animation:blink .5s steps(2) 5,hideIt 0s 2.8s forwards}
+.frag.on .cook-done{animation:cookIn .3s ease 2.8s forwards;color:#f4a259}
+@keyframes cookIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes hideIt{to{opacity:0;height:0;overflow:hidden}}
+body.overview .cook-line,body.overview .cook-done{opacity:1}
+.term-cursor{color:#e8e6df;animation:blink 1s steps(2) infinite;margin-left:4px}
+.term-body:has(.cook.on) .term-cursor{display:none}
+
+/* fragments */
+.frag{opacity:0;transform:translateY(14px);transition:opacity .42s ease,transform .42s ease}
+.frag.on{opacity:1;transform:none}
+.frag.pop{transform:scale(.94)} .frag.pop.on{transform:none}
+.swap-box .swap-b{display:none}
+.swap-box:has(.swap-b.on) .swap-a{display:none}
+.swap-box:has(.swap-b.on) .swap-b{display:block;opacity:1;transform:none}
+body.overview .swap-box .swap-a{display:none}
+body.overview .swap-box .swap-b{display:block;opacity:1;transform:none}
+
+/* chrome */
+#bar{position:fixed;left:0;bottom:0;height:5px;background:var(--green2);transition:width .3s;z-index:5}
+#pg{position:fixed;right:16px;bottom:10px;color:#9b9384;font:16px var(--hand);z-index:5}
+#help{position:fixed;left:16px;bottom:10px;color:#77705f;font:15px var(--hand);z-index:5}
+#notes-ov{position:fixed;left:0;right:0;bottom:0;max-height:42%;overflow:auto;background:rgba(20,20,18,.94);color:#f2ecdc;
+  font:22px/1.45 var(--hand);padding:18px 30px;display:none;z-index:9;white-space:pre-wrap}
+body.overview{overflow:auto}
+body.overview #stage{position:static;transform:none!important;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,400px);gap:18px;padding:24px;justify-content:center}
+body.overview .slide{display:flex;position:relative;width:1600px;height:900px;zoom:.25;cursor:pointer;outline:6px solid transparent}
+body.overview .slide.active{outline-color:var(--yellow)}
+body.overview .frag{opacity:1;transform:none}
+body.overview #bar,body.overview #pg{display:none}
+
+/* presenter */
+body.presenter{background:#1d1c1a;color:#eee;overflow:auto;font-family:var(--hand)}
+#pv{display:none;padding:22px 30px;gap:24px;grid-template-columns:1.2fr 1fr;height:100vh}
+body.presenter #pv{display:grid} body.presenter #stage,body.presenter #bar,body.presenter #pg,body.presenter #help{display:none}
+#pv .clock{font-size:54px;font-family:var(--mono);color:var(--yellow)}
+#pv .cur{font-size:30px;color:#fff;margin:6px 0} #pv .nxt{font-size:22px;color:#a9a294}
+#pv .nt{font-size:24px;line-height:1.5;white-space:pre-wrap;overflow:auto;background:#2a2926;padding:18px 22px;border-radius:10px}
+#pv button{font:20px var(--hand);padding:8px 18px;margin-right:8px;border-radius:8px;border:0;background:#3f6236;color:#fff;cursor:pointer}
+#pv .plan{font-size:19px;color:#bdb6a7;line-height:1.6}
+#pv .plan b{color:var(--yellow);font-weight:400}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:none;height:auto}
+  #stage{position:static;transform:none!important;width:1600px;height:auto}
+  .slide{display:flex!important;position:relative;width:1600px;height:900px;page-break-after:always;break-after:page}
+  .frag{opacity:1!important;transform:none!important}
+  .swap-box .swap-a{display:none!important}
+  .swap-box .swap-b{display:block!important}
+  #bar,#pg,#help,#notes-ov{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    <symbol id="brush" viewBox="0 0 600 16" preserveAspectRatio="none">
+      <path d="M4 10 C120 3 260 13 380 7 S540 5 596 9" stroke="#3f6236" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M30 13 C160 8 300 14 420 10 S560 9 580 12" stroke="#3f6236" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>
+    </symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#262626"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3f6236"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3b5f8a"/></marker>
+    <marker id="aho" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c97a2b"/></marker>
+  </defs>
+</svg>
+
+<div id="stage">
+
+<!-- 1 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Bài toán &amp; 3 trường phái" data-part="Mở đầu (0:00–0:30)">
+  <div class="row mid" style="gap:34px;flex:1">
+    <div style="width:830px;flex:none">
+      <div class="tag green" style="font-size:23px">CONTEXT MANAGEMENT &amp; REPO INDEXING · PHẦN 1</div>
+      <h1 style="font-family:var(--title);font-size:74px;line-height:1.05;margin-top:18px;text-transform:uppercase">
+        Repo <span class="g">Indexing</span><br>&amp; <span class="b">Retrieval</span>
+      </h1>
+      <svg class="brush" style="margin:10px 0 0;width:78%"><use href="#brush"/></svg>
+      <div class="box red mt" style="font-size:24px">
+        <b class="r">Bài toán cốt lõi:</b> Làm sao tìm đúng <span class="hl">5–10 file liên quan nhất</span> trong codebase <b>hàng nghìn file</b> mà không:
+        <div class="row mt" style="gap:12px;font-size:21px">
+          <span class="pill">💸 Tốn token / chi phí</span>
+          <span class="pill">🐢 Chậm độ trễ</span>
+          <span class="pill">🧠 Gây Context Rot</span>
+        </div>
+      </div>
+      <div class="grid3 mt frag" data-f="2" style="gap:14px;font-size:19.5px">
+        <div class="box green" style="padding:11px 14px"><b class="g">① Structural</b><br>AST Repo Map (PPR)<br><small class="m">Aider · Cline</small></div>
+        <div class="box blue alt" style="padding:11px 14px"><b class="b">② Semantic + Incr.</b><br>Hybrid + Merkle Tree<br><small class="m">Cursor · Continue.dev</small></div>
+        <div class="box orange alt" style="padding:11px 14px"><b class="o">③ Agentic Search</b><br>Zero-indexing (ReAct)<br><small class="m">Claude Code · Codex CLI</small></div>
+      </div>
+    </div>
+
+    <div class="grow frag pop" data-f="1" style="display:flex;justify-content:center;align-items:center">
+      <svg viewBox="0 0 540 600" width="520" height="580" class="sketch">
+        <g fill="#fffdf7" stroke="#262626" stroke-width="2.5">
+          <rect x="60" y="34" width="420" height="160" rx="14" fill="#efe8d8"/>
+          <rect x="82" y="54" width="84" height="52" rx="6"/><rect x="180" y="54" width="84" height="52" rx="6"/>
+          <rect x="278" y="54" width="84" height="52" rx="6"/><rect x="376" y="54" width="84" height="52" rx="6"/>
+          <rect x="82" y="118" width="84" height="52" rx="6"/><rect x="180" y="118" width="84" height="52" rx="6" fill="#dfe6d2"/>
+          <rect x="278" y="118" width="84" height="52" rx="6"/><rect x="376" y="118" width="84" height="52" rx="6" fill="#dfe6d2"/>
+        </g>
+        <text x="270" y="24" text-anchor="middle" font-family="Pangolin" font-size="24" fill="#7a7468">Codebase (1.000 – 50.000+ files)</text>
+        <path d="M90 220 L450 220 L325 365 L325 432 L215 432 L215 365 Z" fill="#dfe6d2" stroke="#3f6236" stroke-width="3.5" stroke-linejoin="round"/>
+        <text x="270" y="278" text-anchor="middle" font-family="Pangolin" font-size="28" fill="#262626">Retrieval Engine</text>
+        <text x="270" y="316" text-anchor="middle" font-family="Patrick Hand" font-size="23" fill="#3f6236">Lọc · Xếp hạng · Nén</text>
+        <path d="M270 442 V488" stroke="#3f6236" stroke-width="3.5" marker-end="url(#ahg)"/>
+        <rect x="105" y="500" width="330" height="82" rx="16" fill="#f6e08f" stroke="#262626" stroke-width="3"/>
+        <text x="270" y="535" text-anchor="middle" font-family="Pangolin" font-size="27" fill="#262626">🎯 Top 5–10 Files</text>
+        <text x="270" y="566" text-anchor="middle" font-family="Patrick Hand" font-size="21" fill="#4a4a4a">Đưa vào Context Assembly (Phần 2)</text>
+      </svg>
+    </div>
+  </div>
+  <div class="chot frag" data-f="2">Câu hỏi của Phần 1: <b>Đọc file nào trước</b> — nhanh, ít token và không bỏ sót phụ thuộc?</div>
+<aside class="notes">§1 (0:00–0:30)
+Chào mọi người, mình phụ trách Phần 1: Repo Indexing & Retrieval.
+Trong codebase hàng nghìn file, nhồi hết code vào prompt vừa tốn chi phí, vừa gây Context Rot.
+Bài toán cốt lõi: lọc ra đúng 5–10 file liên quan nhất. Hiện có 3 trường phái triển khai chính — mình sẽ trình bày rõ luồng hoạt động từng bước, điểm hay nổi bật và các coding harness đang dùng mỗi hướng.</aside>
+</section>
+
+<!-- 2 ─────────────────────────────────────────── -->
+<section class="slide" data-title="1. Structural Indexing" data-part="1. Structural Indexing (0:30–1:25)">
+  <div class="secno">1/3</div>
+  <h1 class="t">Structural Indexing · <span class="g">AST Repo Map</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <!-- Left: 5 steps stretched evenly to fill height -->
+    <div class="col" style="width:795px;gap:12px;justify-content:space-between">
+      <div class="box step-row frag" data-f="1">
+        <span class="num">1</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="27" cy="10" r="5" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/><path d="M27 15 L14 29 M27 15 L40 29" stroke="#262626" stroke-width="2"/><rect x="5" y="29" width="18" height="11" rx="3" fill="#dfe6d2" stroke="#3f6236"/><rect x="31" y="29" width="18" height="11" rx="3" fill="#faebd2" stroke="#c97a2b"/></svg></div>
+        <div><h4>Tree-sitter Parsing (GLR chịu lỗi)</h4>
+          <p>Dựng AST <b>chịu lỗi ngay cả khi code đang viết dở</b>; lưu cache theo <code>mtime</code>.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="2">
+        <span class="num">2</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="4" y="8" width="20" height="13" rx="3" fill="#dfe6d2" stroke="#3f6236"/><text x="14" y="18" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">def</text><rect x="30" y="25" width="20" height="13" rx="3" fill="#faebd2" stroke="#c97a2b"/><text x="40" y="35" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">ref</text><path d="M26 14 H44 M4 31 H27" stroke="#7a7468" stroke-width="1.6"/></svg></div>
+        <div><h4>Tag Extraction (<code>S-expression</code>)</h4>
+          <p>Truy vấn mẫu trích xuất 2 danh sách: nơi khai báo (<code>def</code>) và nơi gọi/import (<code>ref</code>).</p></div>
+      </div>
+
+      <div class="box step-row frag" data-f="3">
+        <span class="num">3</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="14" cy="14" r="6" fill="#f3d9d3" stroke="#b3332b"/><text x="14" y="33" text-anchor="middle" font-size="8" font-family="JetBrains Mono">log↓</text><circle cx="40" cy="24" r="9" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/><path d="M21 17 L31 22" stroke="#262626" stroke-width="1.8"/></svg></div>
+        <div><h4>Dependency Graph + Trọng số kiểu <code>IDF</code></h4>
+          <p>Nối <code>ref → def</code>. <b>IDF</b> giảm điểm hàm đại trà (<code>log()</code>, <code>toString()</code>), tăng điểm định danh đặc thù / trong prompt.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="4">
+        <span class="num">4</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="15" cy="23" r="9" fill="#f6e08f" stroke="#b3332b" stroke-width="2"/><circle cx="41" cy="13" r="6" fill="#dfe6d2" stroke="#3f6236" stroke-width="1.8"/><circle cx="41" cy="34" r="5" fill="#dfe6d2" stroke="#3f6236"/><path d="M24 19 L35 15 M24 27 L36 33" stroke="#3f6236" stroke-width="2"/></svg></div>
+        <div><h4>Personalized PageRank (PPR)</h4>
+          <p>Đặt <b>seed</b> tại các file đang mở trong phiên chat rồi lan truyền điểm theo mũi tên phụ thuộc.</p></div>
+      </div>
+
+      <div class="box green step-row frag" data-f="5">
+        <span class="num">5</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="6" y="6" width="42" height="9" rx="4" fill="#efe8d8" stroke="#262626"/><rect x="6" y="6" width="27" height="9" rx="4" fill="#3f6236"/><rect x="8" y="20" width="38" height="20" rx="3" fill="#fff" stroke="#3f6236"/><text x="27" y="34" text-anchor="middle" font-size="10" font-family="JetBrains Mono">⋮ log₂N</text></svg></div>
+        <div><h4>Binary Search Token Budgeting &amp; Rendering</h4>
+          <p>Tìm nhị phân (<code>log₂ N</code> lần thử) chốt ngưỡng <code>k</code> giữ chữ ký, lược thân hàm bằng <code>⋮</code>.</p></div>
+      </div>
+    </div>
+
+    <!-- Right: Purpose + Graph + Repo Map + Key Highlight + Harnesses -->
+    <div class="col grow" style="gap:10px;justify-content:space-between">
+      <div class="box green frag" data-f="1" style="padding:10px 15px;font-size:19.5px">
+        <b class="g">Mục đích:</b> Nén toàn bộ codebase thành mục lục chữ ký vừa <b>1.000–4.000 token</b> để LLM thấy kiến trúc &amp; phụ thuộc mà <b>không cần nạp thân hàm</b>.
+      </div>
+
+      <div class="box alt frag swap-box" data-f="3" style="padding:9px 14px">
+        <!-- Bước 3: Đồ thị trọng số IDF trước khi chạy PPR (Node đều = 0.25) -->
+        <div class="swap-a">
+          <div style="font-size:18.5px;margin-bottom:2px"><b class="b">Bước 3 · Trước PPR:</b> <span class="m">Node đồng đều (<b>0.25</b>) · Cạnh mang trọng số <b>IDF + Prompt</b></span></div>
+          <svg viewBox="0 0 560 168" width="100%" height="154" class="sketch">
+            <!-- Prompt input pill -->
+            <rect x="6" y="4" width="194" height="25" rx="9" fill="#f6e08f" stroke="#262626" stroke-width="1.8"/>
+            <text x="103" y="21" text-anchor="middle" font-family="Patrick Hand" font-size="13.5" fill="#262626">💬 Prompt: "fix verify_token"</text>
+            <path d="M202 17 L246 28" stroke="#c97a2b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#aho)"/>
+
+            <!-- Edges -->
+            <g fill="none">
+              <path d="M90 80 L247 43" stroke="#3b5f8a" stroke-width="3.2" marker-end="url(#ahb)"/>
+              <path d="M90 95 L247 115" stroke="#3b5f8a" stroke-width="2.8" marker-end="url(#ahb)"/>
+              <path d="M303 44 L462 77" stroke="#9d947f" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            </g>
+
+            <!-- Edge weight pills -->
+            <rect x="132" y="34" width="58" height="20" rx="7" fill="#dde8f3" stroke="#3b5f8a"/>
+            <text x="161" y="48" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3b5f8a">w=3.8</text>
+            <rect x="132" y="114" width="58" height="20" rx="7" fill="#dde8f3" stroke="#3b5f8a"/>
+            <text x="161" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3b5f8a">w=3.2</text>
+            <rect x="358" y="29" width="56" height="20" rx="7" fill="#f3d9d3" stroke="#b3332b"/>
+            <text x="386" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#b3332b">w=0.2</text>
+
+            <!-- Equal-size nodes (0.25 each before PPR) -->
+            <circle cx="64" cy="88" r="24" fill="#efe8d8" stroke="#262626" stroke-width="2.4"/>
+            <text x="64" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700">0.25</text>
+            <text x="64" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="12">login.py</text>
+            <text x="64" y="144" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#7a7468">gọi (ref)</text>
+
+            <circle cx="275" cy="38" r="24" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.4"/>
+            <text x="275" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700" fill="#3b5f8a">0.25</text>
+            <text x="275" y="76" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">jwt.py <tspan font-family="Patrick Hand" font-size="12.5" fill="#c97a2b">(2/500+prompt★)</tspan></text>
+
+            <circle cx="275" cy="117" r="24" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2.4"/>
+            <text x="275" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="700" fill="#3b5f8a">0.25</text>
+            <text x="275" y="156" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">auth_cfg <tspan font-family="Patrick Hand" font-size="12.5" fill="#3b5f8a">(3/500 hiếm)</tspan></text>
+
+            <circle cx="490" cy="82" r="24" fill="#fffdf7" stroke="#9d947f" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="490" y="87" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" fill="#7a7468">0.25</text>
+            <text x="490" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5" fill="#7a7468">log()</text>
+            <text x="490" y="139" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#b3332b">420/500 (đại trà)</text>
+          </svg>
+        </div>
+
+        <!-- Bước 4: Đổi sang đồ thị Personalized PageRank (PPR: Node phân hóa điểm rõ) -->
+        <div class="swap-b frag" data-f="4">
+          <div style="font-size:18.5px;margin-bottom:2px"><b class="g">Bước 4 · Sau PPR:</b> <span class="m">Đặt <b>Seed</b> tại file đang mở → điểm node phân hóa theo <b>w</b>!</span></div>
+          <svg viewBox="0 0 560 168" width="100%" height="154" class="sketch">
+            <g fill="none">
+              <path d="M94 78 L242 43" stroke="#3f6236" stroke-width="3.6" marker-end="url(#ahg)"/>
+              <path d="M94 96 L248 114" stroke="#3f6236" stroke-width="3" marker-end="url(#ahg)"/>
+              <path d="M306 44 L468 78" stroke="#9d947f" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            </g>
+
+            <!-- Edge weight pills carried over -->
+            <rect x="132" y="34" width="58" height="20" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+            <text x="161" y="48" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3f6236">w=3.8</text>
+            <rect x="132" y="114" width="58" height="20" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+            <text x="161" y="128" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#3f6236">w=3.2</text>
+            <rect x="358" y="29" width="56" height="20" rx="7" fill="#f3d9d3" stroke="#b3332b"/>
+            <text x="386" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#b3332b">w=0.2</text>
+
+            <!-- Weighted/Resized Nodes after PPR -->
+            <circle cx="64" cy="88" r="29" fill="#f6e08f" stroke="#b3332b" stroke-width="3"/>
+            <text x="64" y="93" text-anchor="middle" font-family="JetBrains Mono" font-size="13.5" font-weight="700" fill="#b3332b">0.38</text>
+            <text x="64" y="133" text-anchor="middle" font-family="JetBrains Mono" font-size="12">login.py</text>
+            <text x="64" y="150" text-anchor="middle" font-family="Patrick Hand" font-size="13" fill="#b3332b">★ Seed (chat)</text>
+
+            <circle cx="275" cy="38" r="28" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.8"/>
+            <text x="275" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="700" fill="#3f6236">0.34</text>
+            <text x="275" y="79" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">jwt.py <tspan font-family="Patrick Hand" font-size="13" fill="#3f6236">(↑ từ 0.25)</tspan></text>
+
+            <circle cx="275" cy="117" r="23" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+            <text x="275" y="122" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="700" fill="#3f6236">0.24</text>
+            <text x="275" y="156" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5">auth_cfg <tspan font-family="Patrick Hand" font-size="12.5" fill="#3f6236">(giữ cao)</tspan></text>
+
+            <circle cx="490" cy="82" r="16" fill="#fffdf7" stroke="#9d947f" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <text x="490" y="86" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#7a7468">0.04</text>
+            <text x="490" y="114" text-anchor="middle" font-family="JetBrains Mono" font-size="11.5" fill="#7a7468">log()</text>
+            <text x="490" y="131" text-anchor="middle" font-family="Patrick Hand" font-size="12.5" fill="#b3332b">tụt ↓ (0.25→0.04)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="paper mono frag" data-f="5" style="font-size:14.5px;padding:9px 14px"><span style="color:#3f6236;font-weight:700"># Repo Map (Binary Search k · thân hàm → ⋮)</span>
+auth/jwt.py:
+⋮
+│def verify_token(token: str) -&gt; Claims:
+│class SessionManager:
+│    def revoke(self, sid: str)</div>
+
+      <div class="box green alt frag" data-f="5" style="padding:10px 15px;font-size:19.5px">
+        <b class="g">★ Cái hay nổi bật:</b> Không cần embedding model, đọc được cả code đang viết dở (GLR); nhờ <b>IDF + PPR</b> bản đồ tự xoay quanh đúng file đang sửa mà vẫn giữ vừa trần token (<code>log₂ N</code>).
+      </div>
+
+      <div class="box frag" data-f="5" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge g"><b>Aider</b> (<code>aider/repomap.py</code>)</span>
+          <span class="h-badge g"><b>Cline / Roo Code</b> (<code>list_code_definition_names</code>)</span>
+          <span class="h-badge"><b>Sourcegraph Cody</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+<aside class="notes">§2 (0:30–1:25)
+Trường phái 1 là Structural Indexing — AST Repo Map, đại diện tiêu biểu là Aider (aider/repomap.py).
+Mục đích: nén toàn bộ codebase thành mục lục chữ ký vừa khít 1.000–4.000 token mà không cần nạp thân hàm.
+Luồng 5 bước:
+1) Tree-sitter Parsing theo cơ chế GLR chịu lỗi — vẫn đọc được kể cả khi code đang viết dở, cache theo mtime.
+2) Tag Extraction bằng truy vấn S-expression tách def và ref.
+3) Dựng Dependency Graph ref → def, áp dụng trọng số kiểu IDF để dìm các hàm đại trà như log() hay toString().
+4) Chạy Personalized PageRank đặt seed ngay tại các file đang mở trong phiên chat.
+5) Dùng Binary Search (log2 N lần thử) chọn ngưỡng cắt k vừa trần token, render chữ ký và lược thân hàm bằng dấu ⋮.</aside>
+</section>
+
+<!-- 3 ─────────────────────────────────────────── -->
+<section class="slide" data-title="2. Semantic &amp; Incremental" data-part="2. Semantic &amp; Incremental (1:25–2:25)">
+  <div class="secno blue">2/3</div>
+  <h1 class="t">Semantic &amp; Incremental · <span class="b">Cursor &amp; Continue.dev</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:24px;flex:1;align-items:stretch">
+    <!-- Left: Purpose + 2 Pillars stretched evenly -->
+    <div class="col" style="width:765px;gap:12px;justify-content:space-between">
+      <div class="box blue frag" data-f="1" style="padding:10px 16px;font-size:19.5px">
+        <b class="b">Mục đích:</b> Tìm code theo <b>ý nghĩa tự nhiên</b> (không cần nhớ tên hàm/biến) trên repo lớn và cập nhật chỉ mục gần như tức thì khi sửa code.
+      </div>
+
+      <div class="box blue pillar-box frag" data-f="1" style="padding:11px 16px">
+        <div class="row mid" style="gap:10px;margin-bottom:4px">
+          <span class="tag blue" style="font-size:19px;padding:2px 13px">Trụ cột 1 · Semantic Indexing</span>
+          <span class="m" style="font-size:18.5px">Hiểu nghĩa code</span>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="6" y="5" width="42" height="16" rx="4" fill="#dde8f3" stroke="#3b5f8a" stroke-width="1.8"/><rect x="6" y="25" width="42" height="16" rx="4" fill="#dfe6d2" stroke="#3f6236" stroke-width="1.8"/></svg></div>
+          <div><h4>1. <code>AST-aware Chunking</code></h4>
+            <p>Tree-sitter cắt theo ranh giới logic (trọn vẹn <b>hàm / class</b>), không cắt cứng theo số dòng.</p></div>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><text x="27" y="19" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#3b5f8a">[0.2,-0.8]</text><circle cx="16" cy="34" r="4" fill="#3b5f8a"/><circle cx="26" cy="31" r="4" fill="#3b5f8a"/><circle cx="40" cy="36" r="4" fill="#c97a2b"/></svg></div>
+          <div><h4>2. <code>Vector Embedding</code></h4>
+            <p>Mã hóa từng chunk thành vector số học để code cùng mục đích nằm gần nhau.</p></div>
+        </div>
+        <div class="pillar-item">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="4" y="6" width="20" height="14" rx="3" fill="#dde8f3" stroke="#3b5f8a"/><rect x="4" y="26" width="20" height="14" rx="3" fill="#faebd2" stroke="#c97a2b"/><path d="M26 13 L36 22 M26 33 L36 24" stroke="#262626" stroke-width="1.8"/><rect x="36" y="13" width="14" height="20" rx="4" fill="#f6e08f" stroke="#262626"/></svg></div>
+          <div><h4>3. <code>Hybrid Retrieval &amp; Reranking</code></h4>
+            <p>Chạy song song <b>Vector Search</b> (ngữ nghĩa) + <b>BM25</b> (từ khóa) → <b>Reranker</b> lấy top 5–10.</p></div>
+        </div>
+      </div>
+
+      <div class="box green alt pillar-box frag" data-f="2" style="padding:11px 16px">
+        <div class="row mid" style="gap:10px;margin-bottom:4px">
+          <span class="tag green" style="font-size:19px;padding:2px 13px">Trụ cột 2 · Incremental Indexing</span>
+          <span class="m" style="font-size:18.5px">Cập nhật tăng dần</span>
+        </div>
+        <div class="pillar-item" style="border-color:rgba(63,98,54,.25)">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="18" y="4" width="18" height="10" rx="3" fill="#f3d9d3" stroke="#b3332b"/><path d="M27 14 L14 26 M27 14 L40 26" stroke="#262626" stroke-width="1.8"/><rect x="6" y="26" width="16" height="12" rx="3" fill="#dfe6d2" stroke="#3f6236"/><rect x="32" y="26" width="16" height="12" rx="3" fill="#f6e08f" stroke="#b3332b"/></svg></div>
+          <div><h4>1. <code>Merkle Tree</code></h4>
+            <p>Băm từ file lá lên thư mục cha thành <b>Top Hash</b>; đồng bộ chỉ đi xuống nhánh bị đổi.</p></div>
+        </div>
+        <div class="pillar-item" style="border-color:rgba(63,98,54,.25)">
+          <div class="step-ic"><svg viewBox="0 0 54 46" width="46" height="40"><rect x="5" y="8" width="19" height="12" rx="3" fill="#dfe6d2" stroke="#3f6236"/><text x="14.5" y="17" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">#a1✔</text><rect x="5" y="26" width="19" height="12" rx="3" fill="#f6e08f" stroke="#b3332b"/><text x="14.5" y="35" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono">#f9★</text><path d="M26 14 H44 M26 32 H44" stroke="#262626" stroke-width="1.6"/><text x="41" y="18" font-size="11" fill="#3f6236">♻</text><text x="41" y="36" font-size="11" fill="#b3332b">⚡</text></svg></div>
+          <div><h4>2. <code>Content-addressed Caching</code></h4>
+            <p>Tra cứu cache theo hash từng chunk: <b>tái sử dụng vector cũ</b>, chỉ embed phần mới sửa.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Visual Diagrams (Semantic/Retrieval FIRST -> Incremental SECOND) + Key Highlight + Harnesses -->
+    <div class="col grow" style="gap:10px;justify-content:space-between">
+      <div class="box alt frag" data-f="1" style="padding:9px 14px">
+        <div style="font-size:19px;margin-bottom:2px"><b class="b">Semantic &amp; Retrieval:</b> Hybrid Search (Vector + BM25) &amp; Reranker</div>
+        <svg viewBox="0 0 600 124" width="100%" height="114" class="sketch">
+          <rect x="10" y="36" width="128" height="52" rx="12" fill="#f6e08f" stroke="#262626" stroke-width="2.2"/>
+          <text x="74" y="58" text-anchor="middle" font-family="Patrick Hand" font-size="16">Query người dùng</text>
+          <text x="74" y="78" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#4a4a4a">"retry webhook"</text>
+          <path d="M142 50 L192 28" stroke="#3b5f8a" stroke-width="2.4" marker-end="url(#ahb)"/>
+          <path d="M142 74 L192 96" stroke="#c97a2b" stroke-width="2.4" marker-end="url(#aho)"/>
+          <rect x="198" y="8" width="142" height="42" rx="9" fill="#dde8f3" stroke="#3b5f8a" stroke-width="2"/>
+          <text x="269" y="34" text-anchor="middle" font-family="Pangolin" font-size="15" fill="#3b5f8a">Vector (Ngữ nghĩa)</text>
+          <rect x="198" y="72" width="142" height="42" rx="9" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/>
+          <text x="269" y="98" text-anchor="middle" font-family="Pangolin" font-size="15" fill="#c97a2b">BM25 (Từ khóa)</text>
+          <path d="M344 28 L388 52" stroke="#262626" stroke-width="2.2" marker-end="url(#ah)"/>
+          <path d="M344 96 L388 72" stroke="#262626" stroke-width="2.2" marker-end="url(#ah)"/>
+          <rect x="394" y="28" width="94" height="68" rx="10" fill="#dfe6d2" stroke="#3f6236" stroke-width="2.4"/>
+          <text x="441" y="58" text-anchor="middle" font-family="Pangolin" font-size="16" fill="#3f6236">Reranker</text>
+          <text x="441" y="78" text-anchor="middle" font-family="Patrick Hand" font-size="14">Lọc lại</text>
+          <path d="M492 62 H518" stroke="#3f6236" stroke-width="2.6" marker-end="url(#ahg)"/>
+          <rect x="522" y="30" width="70" height="64" rx="10" fill="#f6e08f" stroke="#262626" stroke-width="2.4"/>
+          <text x="557" y="58" text-anchor="middle" font-family="Pangolin" font-size="16">Top</text>
+          <text x="557" y="79" text-anchor="middle" font-family="Pangolin" font-size="17" fill="#b3332b">5–10</text>
+        </svg>
+      </div>
+
+      <div class="box alt frag" data-f="2" style="padding:9px 14px">
+        <div style="font-size:19px;margin-bottom:2px"><b class="g">Incremental:</b> Merkle Tree (Top Hash) + Content-addressed Cache</div>
+        <svg viewBox="0 0 600 198" width="100%" height="184" class="sketch">
+          <path d="M165 42 L85 84" stroke="#3f6236" stroke-width="2.2"/><path d="M165 42 L245 84" stroke="#b3332b" stroke-width="3"/>
+          <path d="M85 112 L48 146 M85 112 L122 146" stroke="#7a7468" stroke-width="1.8"/>
+          <path d="M245 112 L205 146" stroke="#7a7468" stroke-width="1.8"/><path d="M245 112 L285 146" stroke="#b3332b" stroke-width="3"/>
+          <rect x="102" y="10" width="126" height="32" rx="8" fill="#f3d9d3" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="165" y="31" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="#b3332b">Top Hash #9a*</text>
+          <rect x="38" y="82" width="94" height="30" rx="7" fill="#dfe6d2" stroke="#3f6236" stroke-width="2"/>
+          <text x="85" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">ui/ (skip)</text>
+          <rect x="195" y="82" width="100" height="30" rx="7" fill="#f3d9d3" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="245" y="102" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">pay/ (đổi!)</text>
+          <rect x="20" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/><rect x="94" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/>
+          <rect x="176" y="146" width="56" height="25" rx="6" fill="#fff" stroke="#7a7468"/>
+          <rect x="250" y="146" width="72" height="26" rx="6" fill="#f6e08f" stroke="#b3332b" stroke-width="2.4"/>
+          <text x="286" y="163" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">pay.ts★</text>
+          <path d="M330 158 H374" stroke="#b3332b" stroke-width="2.6" marker-end="url(#ah)"/>
+          <rect x="382" y="14" width="206" height="168" rx="12" fill="#fffdf7" stroke="#3f6236" stroke-width="2.2"/>
+          <text x="485" y="38" text-anchor="middle" font-family="Pangolin" font-size="16.5" fill="#3f6236">Content-addressed Cache</text>
+          <rect x="396" y="52" width="178" height="34" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+          <text x="485" y="74" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">fn A (#4c1) → Dùng vector cũ ♻</text>
+          <rect x="396" y="94" width="178" height="34" rx="7" fill="#dfe6d2" stroke="#3f6236"/>
+          <text x="485" y="116" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#3f6236">fn B (#8e2) → Dùng vector cũ ♻</text>
+          <rect x="396" y="136" width="178" height="34" rx="7" fill="#f6e08f" stroke="#b3332b" stroke-width="2"/>
+          <text x="485" y="158" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#b3332b">fn C (#f9★) → Embed mới ⚡</text>
+        </svg>
+      </div>
+
+      <div class="box blue frag" data-f="3" style="padding:10px 15px;font-size:19.5px">
+        <b class="b">★ Cái hay nổi bật:</b> Bù trừ hoàn hảo giữa <b>ý nghĩa (Vector)</b> và <b>từ khóa (BM25)</b>; sửa 1 hàm chỉ embed lại đúng hàm đó nhờ <b>Merkle + Chunk Hash Cache</b> (Cursor còn thêm <i>SimHash</i> tái dùng index team).
+      </div>
+
+      <div class="box frag" data-f="3" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge b"><b>Cursor</b> (Merkle + Content Cache + Rerank)</span>
+          <span class="h-badge b"><b>Continue.dev</b> (<code>core/indexing/</code>)</span>
+          <span class="h-badge b"><b>Windsurf</b></span>
+          <span class="h-badge b"><b>Augment Code</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+<aside class="notes">§3 (1:25–2:25)
+Trường phái 2 là Semantic & Incremental Indexing, đại diện là Cursor và Continue.dev.
+Mục đích: tìm code theo ý nghĩa tự nhiên mà không cần nhớ tên hàm/biến, đồng thời cập nhật chỉ mục gần như tức thì.
+Cơ chế gồm 2 trụ cột:
+1) Semantic Indexing: AST-aware Chunking cắt trọn hàm/class; Vector Embedding đưa code cùng mục đích về gần nhau; Hybrid Retrieval chạy song song Vector Search + BM25 rồi qua Reranker lấy top 5–10 đoạn sát nhất.
+2) Incremental Indexing: Merkle Tree băm từ file lá lên Top Hash để chỉ đi xuống nhánh thay đổi, kết hợp Content-addressed Caching tra cứu theo hash từng chunk — hàm không đổi thì tái sử dụng vector cũ, chỉ embed đúng phần mới sửa.</aside>
+</section>
+
+<!-- 4 ─────────────────────────────────────────── -->
+<section class="slide" data-title="3. Agentic Search (Zero-indexing)" data-part="3. Agentic Search (2:25–3:20)">
+  <div class="secno orange">3/3</div>
+  <h1 class="t">Agentic Search · <span class="o">Zero-indexing (ReAct)</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <div class="row mt" style="gap:22px;flex:1;align-items:stretch">
+    <!-- Left: Terminal ReAct demo + Flow + Harnesses -->
+    <div class="col" style="width:655px;gap:10px">
+      <div class="term" style="flex:1;display:flex;flex-direction:column">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/repo — ReAct Loop (Claude Code / Codex CLI)</span></div>
+        <div class="term-body" style="flex:1">
+          <div><span class="m">$</span> claude</div>
+          <div class="y">&gt; fix lỗi token hết hạn ở luồng thanh toán<span class="term-cursor">▌</span></div>
+          <div class="frag cook" data-f="1">
+            <div class="cook-line" style="--d:0.20s"><span class="p">Thinking:</span> Định vị module auth &amp; tìm hàm verify…</div>
+            <div class="cook-line" style="--d:0.65s"><span class="b">Action 1:</span> <span class="tk">glob</span>("src/**/*auth*.ts") <span class="m">→ 6 files</span></div>
+            <div class="cook-line" style="--d:1.10s"><span class="b">Action 2:</span> <span class="tk">rg</span>("verifyToken") <span class="m">→ 14 matches (ms)</span></div>
+            <div class="cook-line" style="--d:1.55s"><span class="b">Action 3:</span> <span class="tk">read_file</span>(jwt.ts, L42–95) <span class="m">→ loại nhiễu</span></div>
+            <div class="cook-line" style="--d:2.00s"><span class="b">Action 4:</span> <span class="tk">LSP go-to-definition</span> <span class="m">(tsserver) → exact!</span></div>
+            <div class="cook-line" style="--d:2.40s"><span class="p">Diện rộng?</span> Tách <span class="tk">Explore Sub-agent</span> → trả bản tóm tắt</div>
+            <div class="cook-spin">✻ ReAct loop: Thinking → Action → Observation…</div>
+            <div class="cook-done">✔ Đủ ngữ cảnh sống · Mới 100% · 0 index</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box orange alt frag" data-f="2" style="padding:10px 15px;font-size:19.5px">
+        <b class="o">Luồng ReAct:</b> <code>Thinking → Action → Observation</code>: định vị <code>glob</code> → tìm <code>rg</code> → đọc hé <code>read_file</code> → loại nhiễu → nhảy tiếp bằng import / <code>LSP</code>. Diện rộng thì tách <b>Explore Sub-agent</b> lấy tóm tắt.
+      </div>
+
+      <div class="box frag" data-f="5" style="padding:9px 15px;background:#fffdf7">
+        <b>🛠️ Coding Harness tiêu biểu:</b>
+        <div class="harness-list">
+          <span class="h-badge o"><b>Claude Code</b> (Zero-indexing)</span>
+          <span class="h-badge o"><b>OpenAI Codex CLI</b></span>
+          <span class="h-badge o"><b>OpenCode</b> (<code>rg</code> + <code>LSP</code>)</span>
+          <span class="h-badge o"><b>Gemini CLI</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Purpose + 4 Core Tools stretched + Key Highlights -->
+    <div class="col grow" style="gap:11px;justify-content:space-between">
+      <div class="box orange frag" data-f="1" style="padding:10px 15px;font-size:19.5px;flex:none">
+        <b class="o">Mục đích:</b> Loại bỏ hoàn toàn hạ tầng index trước; để agent tự suy luận &amp; truy vết theo thời gian thực như dev trên IDE, đảm bảo dữ liệu <b>mới 100%</b>.
+      </div>
+
+      <div class="box step-row frag" data-f="1">
+        <span class="num orange">1</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><path d="M8 10 h16 l4 5 h18 v22 H8 z" fill="#faebd2" stroke="#c97a2b" stroke-width="2"/><text x="27" y="30" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5">*.ts</text></svg></div>
+        <div><h4><code>glob / ls</code></h4><p>Quét cây thư mục để định vị nhanh các module liên quan.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="2">
+        <span class="num orange">2</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><circle cx="22" cy="20" r="10" fill="#fff" stroke="#262626" stroke-width="2"/><path d="M29 27 L43 39" stroke="#c97a2b" stroke-width="3" stroke-linecap="round"/><text x="22" y="24" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#b3332b">rg</text></svg></div>
+        <div><h4><code>ripgrep (rg)</code></h4><p>Tìm chính xác chuỗi, regex, thông báo lỗi ở <b>tốc độ mili-giây</b>.</p></div>
+      </div>
+
+      <div class="box step-row frag" data-f="3">
+        <span class="num orange">3</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="10" y="5" width="24" height="36" rx="3" fill="#efe8d8" stroke="#262626"/><rect x="12" y="15" width="20" height="12" rx="2" fill="#f6e08f" stroke="#c97a2b"/><text x="43" y="26" text-anchor="middle" font-size="9" font-family="JetBrains Mono">L42</text></svg></div>
+        <div><h4><code>read_file</code> (Partial Read)</h4><p>Chỉ đọc hé đúng dải dòng cần thiết thay vì nạp cả file dài hàng nghìn dòng.</p></div>
+      </div>
+
+      <div class="box alt step-row frag" data-f="4">
+        <span class="num orange">4</span>
+        <div class="step-ic"><svg viewBox="0 0 54 46" width="48" height="42"><rect x="4" y="11" width="16" height="22" rx="3" fill="#faebd2" stroke="#c97a2b"/><rect x="34" y="11" width="16" height="22" rx="3" fill="#dfe6d2" stroke="#3f6236"/><path d="M21 22 H32" stroke="#3f6236" stroke-width="2.2" marker-end="url(#ahg)"/></svg></div>
+        <div><h4><code>LSP</code> (Headless Language Client)</h4><p>Hỏi <code>tsserver / Roslyn / Pyright</code> để <b>go-to-definition</b> &amp; <b>find-references</b> chuẩn trình biên dịch.</p></div>
+      </div>
+
+      <div class="box green frag" data-f="5" style="padding:10px 15px;font-size:19.5px;flex:none">
+        <b class="g">★ Cái hay nổi bật:</b> Xóa sổ <i>silent staleness</i> (code mới 100%), zero hạ tầng DB, và tách <b>Explore Sub-agent</b> giúp ngữ cảnh chính không bị phình to khi lục soát rộng.
+      </div>
+    </div>
+  </div>
+<aside class="notes">§4 (2:25–3:20)
+Trường phái 3 là Agentic Search (Zero-indexing), đại diện là Claude Code và OpenAI Codex CLI.
+Mục đích: loại bỏ hoàn toàn hạ tầng lập chỉ mục trước, dữ liệu luôn mới 100%.
+Bộ 4 công cụ cốt lõi: glob/ls định vị module; ripgrep (rg) tìm chuỗi/regex tốc độ mili-giây; read_file đọc từng phần theo dải dòng; và đặc biệt là LSP — harness đóng vai trò headless Language Client hỏi trực tiếp tsserver, Roslyn hay Pyright để go-to-definition và find-references chuẩn mức trình biên dịch.
+Luồng hoạt động theo vòng lặp ReAct (Thinking → Action → Observation), tự kiểm chứng loại nhiễu; khi cần lục soát diện rộng sẽ tách Explore Sub-agent chạy riêng rồi chỉ nhận về bản tóm tắt cuối cùng.</aside>
+</section>
+
+<!-- 5 ─────────────────────────────────────────── -->
+<section class="slide" data-title="Tổng kết &amp; Sang Phần 2" data-part="Tổng kết &amp; Cầu nối (3:20–3:55)">
+  <div class="secno">TỔNG KẾT</div>
+  <h1 class="t">So sánh &amp; <span class="g">Cầu nối sang Phần 2</span></h1>
+  <svg class="brush"><use href="#brush"/></svg>
+
+  <table class="t mt" style="font-size:20.5px">
+    <tr>
+      <th style="width:23%">Trường phái</th>
+      <th style="width:36%">Điểm trọng tâm nổi bật</th>
+      <th style="width:21%">Đánh đổi (Trade-off)</th>
+      <th style="width:20%">Coding Harness</th>
+    </tr>
+    <tr class="frag" data-f="1">
+      <td><b class="g">① Structural (AST Map)</b><br><small class="m">GLR · S-expr · IDF · PPR</small></td>
+      <td>Nén chữ ký vừa trần <b>1K–4K token</b> (Binary Search <code>log₂ N</code>), lược thân hàm <code>⋮</code></td>
+      <td>Yếu khi hỏi theo mô tả ngữ nghĩa mơ hồ</td>
+      <td><b>Aider</b> · Cline · Cody</td>
+    </tr>
+    <tr class="frag" data-f="2">
+      <td><b class="b">② Semantic + Incr.</b><br><small class="m">Hybrid + Merkle + Cache</small></td>
+      <td>Vector + BM25 + <b>Reranker</b>; sync <b>Merkle</b> &amp; <b>Content-addressed Cache</b> tái dùng vector</td>
+      <td>Hạ tầng nặng (Embedding, Vector DB, Reranker)</td>
+      <td><b>Cursor</b> · <b>Continue.dev</b> · Windsurf</td>
+    </tr>
+    <tr class="frag" data-f="3">
+      <td><b class="o">③ Agentic Search</b><br><small class="m">ReAct · rg · LSP · Sub-agent</small></td>
+      <td><b>Zero-indexing</b>, mới <b>100%</b>, <code>LSP</code> chuẩn compiler, tách <b>Explore Sub-agent</b></td>
+      <td>Tốn độ trễ nhiều vòng gọi tool (ReAct)</td>
+      <td><b>Claude Code</b> · <b>Codex CLI</b> · OpenCode</td>
+    </tr>
+  </table>
+
+  <div class="box green mt frag" data-f="4" style="padding:14px 22px;font-size:23.5px">
+    <b class="g">🧩 Kiến trúc Hybrid thực tế:</b>
+    Dùng <b>Repo Map / Semantic</b> để khoanh vùng nhanh → dùng <b><code>ripgrep</code> + <code>LSP</code></b> để chốt chính xác 5–10 đoạn code sống trước khi sửa.
+  </div>
+
+  <div class="chot big frag" data-f="5" style="font-size:27px">
+    <b>Phần 2:</b> Đã có 5–10 file đúng → Sắp xếp thế nào để tối ưu <b>Token Budget</b>, <b>Project Rules</b> &amp; <b>Prompt Caching</b>?
+  </div>
+<aside class="notes">§5 (3:20–3:55)
+Tóm lại, ba trường phái giải quyết 3 bài toán bổ trợ nhau:
+- Structural (Aider) cho bản đồ chữ ký siêu gọn nhờ IDF, PPR và Binary Search.
+- Semantic + Incremental (Cursor, Continue.dev) kết hợp Hybrid Retrieval với Merkle Tree và Content-addressed Cache.
+- Agentic Search (Claude Code, Codex CLI) vận hành theo vòng lặp ReAct, dùng LSP và Explore Sub-agent để đảm bảo mới 100%.
+Khi Phần 1 đã lấy được đúng 5–10 file rồi, xin mời bạn tiếp theo trình bày Phần 2 về Context Assembly & Prompt Caching.</aside>
+</section>
+
+</div><!-- /stage -->
+
+<div id="bar"></div><div id="pg"></div>
+<div id="help">← → chuyển · O tổng quan · N ghi chú · P presenter · F toàn màn hình · H ẩn gợi ý</div>
+<div id="notes-ov"></div>
+
+<div id="pv">
+  <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+    <div class="cur" id="pv-cur"></div>
+    <div class="nxt" id="pv-nxt"></div>
+    <div class="nt" id="pv-nt" style="flex:1"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div><span class="clock" id="pv-timer">00:00</span> <span style="color:#888;font-size:22px" id="pv-clock"></span></div>
+    <div><button id="pv-prev">← Trước</button><button id="pv-next">Sau →</button><button id="pv-reset">⟲ Đồng hồ</button></div>
+    <div class="plan" id="pv-plan"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  const bar = document.getElementById('bar'), pg = document.getElementById('pg');
+  const notesOv = document.getElementById('notes-ov');
+  const isPresenter = new URLSearchParams(location.search).has('presenter');
+  const ch = 'BroadcastChannel' in window ? new BroadcastChannel('repo-indexing-part1') : null;
+  let cur = 0, frag = 0;
+
+  const fit = () => {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.left = '50%'; stage.style.top = '50%';
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  };
+  const frags = i => [...slides[i].querySelectorAll('.frag')];
+  const keyOf = (el, k) => (el.dataset.f !== undefined ? +el.dataset.f : 1000 + k);
+  const stepKeys = i => [...new Set(frags(i).map(keyOf))].sort((a, b) => a - b);
+  const noteOf = i => (slides[i].querySelector('aside.notes')?.textContent || '').trim();
+
+  function show(i, f = 0, broadcast = true) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+    const fs = frags(cur), keys = stepKeys(cur);
+    frag = f < 0 ? keys.length : Math.min(f, keys.length);
+    fs.forEach((el, k) => el.classList.toggle('on', keys.indexOf(keyOf(el, k)) < frag));
+    bar.style.width = ((cur + 1) / slides.length * 100) + '%';
+    pg.textContent = `${cur + 1} / ${slides.length}`;
+    notesOv.textContent = noteOf(cur);
+    if (!isPresenter) history.replaceState(null, '', '#' + (cur + 1));
+    if (broadcast && ch) ch.postMessage({ cur, frag });
+    if (isPresenter) renderPresenter();
+  }
+  const next = () => { if (frag < stepKeys(cur).length) show(cur, frag + 1); else show(cur + 1, 0); };
+  const prev = () => { if (frag > 0) show(cur, frag - 1); else show(cur - 1, -1); };
+
+  const toggleOverview = () => document.body.classList.toggle('overview');
+  slides.forEach((s, k) => s.addEventListener('click', () => {
+    if (document.body.classList.contains('overview')) { document.body.classList.remove('overview'); show(k, 0); }
+  }));
+
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0); else if (k === 'End') show(slides.length - 1);
+    else if (k === 'o' || k === 'O' || k === 'Escape') toggleOverview();
+    else if (k === 'n' || k === 'N') notesOv.style.display = notesOv.style.display === 'block' ? 'none' : 'block';
+    else if (k === 'p' || k === 'P') window.open(location.pathname + '?presenter#' + (cur + 1), 'presenter', 'width=1200,height=760');
+    else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (k === 'h' || k === 'H') { const h = document.getElementById('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; }
+  });
+
+  let tx = null;
+  addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+  addEventListener('touchend', e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) d < 0 ? next() : prev(); tx = null; });
+  if (ch) ch.onmessage = ({ data }) => { if (typeof data.cur === 'number') show(data.cur, data.frag, false); };
+
+  let t0 = Date.now();
+  function renderPresenter() {
+    const s = slides[cur];
+    document.getElementById('pv-cur').textContent = `▶ ${cur + 1}/${slides.length} · ${s.dataset.part || ''} · ${s.dataset.title || ''}` + (stepKeys(cur).length ? `  [${frag}/${stepKeys(cur).length}]` : '');
+    const n = slides[cur + 1];
+    document.getElementById('pv-nxt').textContent = n ? `Tiếp: ${n.dataset.title}` : 'Hết Phần 1';
+    document.getElementById('pv-nt').textContent = noteOf(cur);
+    const parts = {}; slides.forEach((x, k) => { const p = x.dataset.part; parts[p] = parts[p] || []; parts[p].push(k + 1); });
+    document.getElementById('pv-plan').innerHTML = Object.entries(parts).map(([p, ks]) =>
+      (ks.includes(cur + 1) ? `<b>▸ ${p}</b>` : p) + ` <span style="opacity:.6">(slide ${ks[0]})</span>`).join('<br>');
+  }
+  if (isPresenter) {
+    document.body.classList.add('presenter');
+    document.getElementById('pv-prev').onclick = prev;
+    document.getElementById('pv-next').onclick = next;
+    document.getElementById('pv-reset').onclick = () => t0 = Date.now();
+    setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      document.getElementById('pv-timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      document.getElementById('pv-clock').textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }, 1000);
+  }
+
+  addEventListener('resize', fit); fit();
+  show((parseInt(location.hash.slice(1)) || 1) - 1, /[?&]all/.test(location.search) ? -1 : 0, false);
+})();
+</script>
+</body>
+</html>
