@@ -99,7 +99,7 @@ Giải pháp thứ tư là subagent context isolation. Agent chính có thể gi
 
 | Kỹ thuật | Claude Code | Codex | Gemini CLI |
 | --- | --- | --- | --- |
-| Pruning | Preview output lớn | Giới hạn token từng tool output | Output truncation và experimental masking |
+| Pruning | Rút gọn output lớn (preview) | Giới hạn token từng tool output | Reverse token budgeting & experimental masking |
 | Compaction | Text summary / `/compact` + focus | Native encrypted item + message giữ lại | Rolling summary (~70% cũ), giữ ~30% gần đây + LLM verification |
 | Offloading và memory | File log, Auto Memory | Markdown notes, Memories (opt-in) | File output, Markdown memory |
 | Subagent isolation | Context window riêng | Context window riêng | Context window riêng |
